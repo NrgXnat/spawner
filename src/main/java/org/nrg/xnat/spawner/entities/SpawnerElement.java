@@ -1,0 +1,82 @@
+package org.nrg.xnat.spawner.entities;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.hibernate.annotations.Cache;
+import org.hibernate.annotations.CacheConcurrencyStrategy;
+import org.nrg.framework.exceptions.NrgServiceError;
+import org.nrg.framework.exceptions.NrgServiceRuntimeException;
+import org.nrg.framework.orm.hibernate.AbstractHibernateEntity;
+import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
+
+import javax.inject.Inject;
+import javax.inject.Named;
+import javax.persistence.*;
+import java.io.IOException;
+import java.util.regex.Pattern;
+
+@Entity
+@Table(uniqueConstraints = @UniqueConstraint(columnNames = "elementId"), indexes = @Index(columnList = "elementId"))
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE, region = "nrg")
+public class SpawnerElement extends AbstractHibernateEntity {
+    public SpawnerElement() {
+        //
+    }
+
+    public SpawnerElement(final String elementId, final String yaml) throws InvalidElementIdException {
+        setElementId(elementId);
+        setYaml(yaml);
+    }
+
+    public String getElementId() {
+        return _elementId;
+    }
+
+    public void setElementId(final String elementId) throws InvalidElementIdException {
+        if (!ELEMENT_ID_REGEX.matcher(elementId).matches()) {
+            throw new InvalidElementIdException("The element ID is invalid: " + elementId);
+        }
+        _elementId = elementId;
+    }
+
+    @Column(columnDefinition = "TEXT")
+    public String getYaml() {
+        return _yaml;
+    }
+
+    public void setYaml(final String yaml) {
+        _yaml = yaml;
+    }
+
+    @Transient
+    public JsonNode asNode() {
+        try {
+            return _yamlObjectMapper.readTree(_yaml);
+        } catch (IOException e) {
+            throw new NrgServiceRuntimeException(NrgServiceError.Unknown, "An error occurred trying to deserialize YAML for element ID: " + _elementId, e);
+        }
+    }
+
+    @Transient
+    public String asJson() {
+        try {
+            final JsonNode node = asNode();
+            return _jsonObjectMapper.writeValueAsString(node);
+        } catch (IOException e) {
+            throw new NrgServiceRuntimeException(NrgServiceError.Unknown, "An error occurred trying to deserialize YAML for element ID: " + _elementId, e);
+        }
+    }
+
+    private static final Pattern ELEMENT_ID_REGEX = Pattern.compile("^[0-9a-zA-Z_-]+$");
+
+    @Inject
+    @Named("yamlObjectMapper")
+    private ObjectMapper _yamlObjectMapper;
+
+    @Inject
+    @Named("jsonObjectMapper")
+    private ObjectMapper _jsonObjectMapper;
+
+    private String _elementId;
+    private String _yaml;
+}

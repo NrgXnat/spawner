@@ -1,0 +1,113 @@
+def vXnat = '1.7.0-SNAPSHOT'
+def vSpring = '4.2.5.RELEASE'
+def vSwagger = '2.3.1'
+def vHibernate = '4.3.11.Final'
+def vEhcache = '2.6.11'
+def vJackson = '2.6.5'
+def vSlf4j = '1.7.15'
+def vLog4j = '1.2.17'
+def vJunit = '4.12'
+def vGroovy = '2.4.6'
+
+group 'org.nrg.xnat'
+version vXnat
+
+apply plugin: 'groovy'
+apply plugin: 'java'
+apply plugin: 'maven'
+apply plugin: 'maven-publish'
+apply plugin: 'idea'
+apply plugin: 'eclipse'
+
+sourceCompatibility = 1.7
+targetCompatibility = 1.7
+
+repositories {
+    mavenLocal()
+    maven {
+        url 'https://nrgxnat.artifactoryonline.com/nrgxnat/libs-release'
+        name 'XNAT Release Repository'
+    }
+    maven {
+        url 'https://nrgxnat.artifactoryonline.com/nrgxnat/libs-snapshot'
+        name 'XNAT Snapshot Repository'
+    }
+    maven {
+        url 'https://nrgxnat.artifactoryonline.com/nrgxnat/ext-release'
+        name 'XNAT External Release Repository'
+    }
+    maven {
+        url 'http://www.dcm4che.org/maven2'
+        name 'dcm4che Maven Repository'
+    }
+    mavenCentral()
+    jcenter()
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+
+            pom.withXml {
+                def root = asNode()
+                root.appendNode('name', 'XNAT Spawner API')
+                root.appendNode('description', '')
+                root.appendNode('url', 'https://bitbucket.org/xnatdev/spawner')
+                root.appendNode('inceptionYear', '2016')
+
+                def scm = root.appendNode('scm')
+                scm.appendNode('url', 'https://bitbucket.org/xnatdev/spawner')
+                scm.appendNode('connection', 'scm:https://bitbucket.org/xnatdev/spawner.git')
+                scm.appendNode('developerConnection', 'scm:git://bitbucket.org/xnatdev/spawner.git')
+
+                def license = root.appendNode('licenses').appendNode('license')
+                license.appendNode('name', 'Simplified BSD 2-Clause License')
+                license.appendNode('url', 'http://xnat.org/about/license.php')
+                license.appendNode('distribution', 'repo')
+
+                def developers = root.appendNode('developers')
+                def rherrick = developers.appendNode('developer')
+                rherrick.appendNode('id', 'rherrick')
+                rherrick.appendNode('name', 'Rick Herrick')
+                rherrick.appendNode('email', 'jrherrick@wustl.edu')
+            }
+        }
+    }
+    repositories {
+        maven {
+            credentials {
+                // These properties must be set in the ~/.gradle/gradle.properties file or passed on the Gradle command
+                // line in the form -PrepoUsername=foo -PrepoPassword=bar.
+                username propertyWithDefault('repoUsername', 'username')
+                password propertyWithDefault('repoPassword', 'password')
+            }
+            if (project.version.endsWith('-SNAPSHOT')) {
+                url "https://nrgxnat.artifactoryonline.com/nrgxnat/libs-snapshot-local"
+            } else {
+                url "https://nrgxnat.artifactoryonline.com/nrgxnat/libs-release-local"
+            }
+        }
+    }
+}
+
+def propertyWithDefault(def String property, def Object value) {
+    hasProperty(property) ? getProperty(property) : value
+}
+
+dependencies {
+    compile("org.nrg.xdat:core:${vXnat}") {
+        transitive = false
+    }
+
+    compile "org.nrg:config:${vXnat}"
+
+    compile "io.springfox:springfox-swagger2:${vSwagger}"
+    compile "io.springfox:springfox-swagger-ui:${vSwagger}"
+
+    compile "com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:${vJackson}"
+
+    compile "org.codehaus.groovy:groovy-all:${vGroovy}"
+
+    testCompile "junit:junit:${vJunit}"
+}
