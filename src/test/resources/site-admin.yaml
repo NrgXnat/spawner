@@ -1,0 +1,271 @@
+siteId:
+    label: Site ID
+    type: text
+    id: site-id
+    description: Identifies your XNAT site.
+    placeholder: Enter your XNAT site ID...
+    url: /xapi/services/prefs/siteId/{siteId}
+    default: XNAT
+    validation:
+        required: true
+        type: xnat-id
+
+autoArchive:
+    label: Auto Archive
+    type: select
+    description: laksdfklasdjf
+    value: Auto Archive
+    values:
+        - Auto Archive
+        - Don't Auto Archive
+        - Foo
+
+siteUrl:
+    label: Site Url
+    type: url
+    description: The root URL for the site. This is passed to external services.
+    placeholder: Enter the URL for your XNAT site...                                                                    # Text to display when control is empty.
+    value: https://cnda.wustl.edu
+    validation:                                                                                                         # Includes one or more validation specifiers.
+        required: true                                                                                                  # Indicates a value is required before the user can save.
+
+siteDescription:
+    label: Site Description
+    type: composite
+    selection: radio
+    url: /data/services/prefs/{desc}
+    children:
+        siteDescriptionPage:
+            id: desc-page
+            label: Page
+            type: site.path                                                                                                     # site.path indicates a path to page within XNAT. Not a commitment to this format though.
+            description: The page to display for the site description, e.g. /screens/site_description.vm.
+            value: /screens/site_description.vm
+            placeholder: Enter a page for your site description...
+            validation:                                                                                                         # Includes one or more validation specifiers.
+                required: true                                                                                                  # Indicates a value is required before the user can save.
+        siteDescriptionMarkdown:
+            id: desc-markdown
+            label: Text (Markdown)                                                                                              #
+            type: markdown
+            tooltip: XNAT allows you to use GitHub-flavored Markdown to create and format your own site description. [>> View Tutorial](http://foobar)
+            description: Compose a site description without referencing a template or site page.
+            validation:                                                                                                         # Includes one or more validation specifiers.
+                required: true                                                                                                  # Indicates a value is required before the user can save.
+
+landingPage:
+    label: Landing Page
+    type: site.path
+    description: The page to display when the user logs in.
+    value: /screens/QuickSearch.vm
+    placeholder: Enter the default landing page...
+    overrides:
+        target: homePage
+        type: checkbox
+        position: right
+        description: Use this as my home page.
+        hideTarget: false
+    validation:
+        required: true
+
+homePage:
+    label: Home Page
+    type: site.path
+    description: The page to display when the user clicks the home link.
+    value: /screens/AdminUsers.vm
+    placeholder: Enter the default home page...
+    validation:
+        required: true
+
+
+siteDescription:
+    label: Site Description
+
+    "value": "text",
+    "elements": [
+        {
+            "kind": "hidden-input",
+            "tag": "input",
+            "type": "hidden",
+            "name": "siteDescriptionType",
+            "value": "page"
+        },
+        {
+            "kind": "radio",
+            "tag": "input",
+            "type": "radio",
+            "name": "siteDescription",
+            "id": "site-description-page",
+            "label": "",
+            "value": "page",
+            "checked": true,
+            "after": [
+                ["label", {
+                    "attr": {
+                        "for": "site-description-page-input"
+                    }
+                }, " Page"],
+                ["br"],
+                ["input", {
+                    "id": "site-description-page-input",
+                    "type": "text",
+                    "name": "siteDescriptionPage",
+                    "value": "/screens/site_description.vm",
+                    "data":{
+                        "value": "/screens/site_description.vm",
+                        "validate": "url"
+                    }
+                }]
+            ],
+            "data": {
+                "modify": [
+                    "set.value: ?siteDescriptionType; ",
+                    "show: #site-description-page-input; ",
+                    "hide: #site-description-text-input"
+                ]
+            },
+            "related": "?siteDescriptionType"
+        },
+        {
+            "kind": "radio",
+            "tag": "input",
+            "type": "radio",
+            "name": "siteDescription",
+            "id": "site-description-text",
+            "label": "",
+            "value": "text",
+            "after": [
+                ["label", {
+                    "attr": {
+                        "for": "site-description-text-input"
+                    }
+                }, " Text (Markdown)"],
+                ["br"],
+                ["textarea.hidden", {
+                    "id": "site-description-text-input",
+                    "name": "siteDescriptionText",
+                    "value": "Foo",
+                    "html": "foo."
+                }]
+            ],
+            "data": {
+                "modify": [
+                    "set.value: ?siteDescriptionType; ",
+                    "hide: #site-description-page-input; ",
+                    "show: #site-description-text-input"
+                ]
+
+            },
+            "related": "?siteDescriptionType"
+        }
+    ],
+    "elements_": [
+
+        ["label", [
+            ["input|type=radio", {
+                "name": "siteDescription",
+                "value": "page"
+            }],
+            " Page"
+        ]],
+
+        ["br"],
+
+        ["input|type=text", {
+            "name": "siteDescriptionPage",
+            "value": "/screens/site_description.vm"
+        }],
+
+        ["br"],
+
+        ["label", [
+            ["input|type=radio", {
+                "name": "siteDescription",
+                "value": "text",
+                "$": {
+                    "after": " Text (Markdown)"
+                }
+            }],
+            " Text (Markdown)"
+        ]],
+
+        ["br"],
+
+        ["textarea", {
+            "value": "",
+            "html": ""
+        }]
+
+    ],
+    "options": [
+        {
+            "label": "Page",
+            "value": "page",
+            "toggle": {
+                "show": "page",
+                "hide": "text"
+            },
+            "description": ""
+        },
+        {
+            "label": "Text (Markdown)",
+            "value": "text",
+            "toggle": {
+                "show": "text",
+                "hide": "page"
+            },
+            "description": "XNAT allows you to use GitHub-flavored Markdown to create and format your own site description. <a href='/link/to/tutorial'>&gt;&gt; View Tutorial</a>"
+        }
+    ],
+    "related": {
+        "page": {
+            "parent": "/.xnatSetup.siteInfo.siteDescription.page",
+            "kind": "input",
+            "type": "text",
+            "name": "descriptionPage",
+            "id": "description-page",
+            "value": "/screens/site_description.vm",
+            "description": "",
+            "info": ""
+        },
+        "text": {
+            "parent": "/.xnatSetup.siteInfo.siteDescription.text",
+            "kind": "textarea",
+            "name": "descriptionText",
+            "id": "description-text",
+            "value": "",
+            "description": "XNAT allows you to use GitHub-flavored Markdown to create and format your own site description. <a href='/link/to/tutorial'>&gt;&gt; View Tutorial</a>",
+            "info": ""
+        }
+    },
+    "related_": [
+        {
+            "kind": "input",
+            "type": "text",
+            "value": ""
+        }
+    ],
+    "validation": {
+        "required": true,
+        "type": "url"
+    }
+},
+
+
+siteSetup:
+    label: Site Setup
+    type: panel
+    controls:
+        - siteId
+        - siteUrl
+
+
+
+
+
+
+siteAdmin:                                                          # Primary key for each spawner UI definition.
+    type: page                                                      # Type can be checkbox, element-group, graph, hidden, hidden-input, input, inputTable, meta, panel, panelForm, radio, select, tab, textarea
+    contains: tabs
+    name: siteAdmin                                                 # I think the top-level ID
+

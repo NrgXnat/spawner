@@ -1,6 +1,5 @@
 package org.nrg.xnat.spawner.rest;
 
-import com.sun.tools.internal.xjc.reader.xmlschema.bindinfo.BIConversion;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiResponse;
@@ -17,7 +16,6 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.inject.Inject;
-import java.util.ArrayList;
 import java.util.List;
 
 @Api(description = "XNAT Spawner API")
@@ -25,12 +23,16 @@ import java.util.List;
 @RequestMapping(value = "/spawner")
 public class SpawnerApi extends AbstractXnatRestApi {
 
-    @ApiOperation(value = "Get list of users.", notes = "The primary users function returns a list of all users of the XNAT system.", response = BIConversion.User.class, responseContainer = "List")
+    @ApiOperation(value = "Get list of users.", notes = "The primary users function returns a list of all users of the XNAT system.", response = String.class, responseContainer = "List")
     @ApiResponses({@ApiResponse(code = 200, message = "An array of users"), @ApiResponse(code = 500, message = "Unexpected error")})
     @RequestMapping(produces = {"application/json", "application/xml"}, method = RequestMethod.GET)
     @ResponseBody
     public ResponseEntity<List<String>> getAvailableSpawnerElements() {
-        return new ResponseEntity<List<String>>(_service.getAvailableSpawnerElements(), HttpStatus.OK);
+        final List<String> elementIds = _service.getAvailableSpawnerElementIds();
+        if (_log.isDebugEnabled()) {
+            _log.debug("Found " + elementIds.size() + " spawner element IDs.");
+        }
+        return new ResponseEntity<>(elementIds, HttpStatus.OK);
     }
 
     private static final Logger _log = LoggerFactory.getLogger(SpawnerApi.class);

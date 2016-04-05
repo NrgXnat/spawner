@@ -7,6 +7,8 @@ def vJackson = '2.6.5'
 def vSlf4j = '1.7.15'
 def vLog4j = '1.2.17'
 def vJunit = '4.12'
+def vH2 = '1.4.191'
+
 def vGroovy = '2.4.6'
 
 group 'org.nrg.xnat'
@@ -110,4 +112,7 @@ dependencies {
     compile "org.codehaus.groovy:groovy-all:${vGroovy}"
 
     testCompile "junit:junit:${vJunit}"
+    testCompile "org.springframework:spring-test:${vSpring}"
+    testCompile "com.h2database:h2:${vH2}"
+
 }

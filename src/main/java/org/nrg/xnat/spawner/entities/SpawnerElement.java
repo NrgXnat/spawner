@@ -2,6 +2,8 @@ package org.nrg.xnat.spawner.entities;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.nrg.framework.exceptions.NrgServiceError;
@@ -65,6 +67,26 @@ public class SpawnerElement extends AbstractHibernateEntity {
         } catch (IOException e) {
             throw new NrgServiceRuntimeException(NrgServiceError.Unknown, "An error occurred trying to deserialize YAML for element ID: " + _elementId, e);
         }
+    }
+
+    @Override
+    public boolean equals(final Object o) {
+        if (this == o) {
+            return true;
+        }
+
+        if (!(o instanceof SpawnerElement)) {
+            return false;
+        }
+
+        final SpawnerElement that = (SpawnerElement) o;
+
+        return new EqualsBuilder().append(_elementId, that._elementId).append(_yaml, that._yaml).isEquals();
+    }
+
+    @Override
+    public int hashCode() {
+        return new HashCodeBuilder(17, 37).append(_elementId).append(_yaml).toHashCode();
     }
 
     private static final Pattern ELEMENT_ID_REGEX = Pattern.compile("^[0-9a-zA-Z_-]+$");
