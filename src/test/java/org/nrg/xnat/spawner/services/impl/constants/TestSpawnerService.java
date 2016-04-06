@@ -1,17 +1,22 @@
 package org.nrg.xnat.spawner.services.impl.constants;
 
+import org.nrg.framework.utilities.TreeNode;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
+import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
-import org.nrg.xnat.spawner.services.impl.AbstractSpawnerService;
+import org.nrg.xnat.spawner.services.SpawnerService;
+import org.nrg.xnat.spawner.services.impl.SpawnerWorker;
 import org.springframework.stereotype.Service;
 
+import javax.inject.Inject;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @Service
-public class TestSpawnerService extends AbstractSpawnerService {
+public class TestSpawnerService implements SpawnerService {
     @Override
     public List<String> getAvailableSpawnerElementIds() {
         return new ArrayList<>(CONSTANT_ELEMENTS.keySet());
@@ -20,6 +25,21 @@ public class TestSpawnerService extends AbstractSpawnerService {
     @Override
     public SpawnerElement retrieve(final String elementId) {
         return CONSTANT_ELEMENTS.get(elementId);
+    }
+
+    @Override
+    public String fetch(final String elementId) throws InvalidElementIdException, CircularReferenceException {
+        final SpawnerElement root = retrieve(elementId);
+        if (root == null) {
+            return null;
+        }
+        final TreeNode<SpawnerElement> tree = _worker.resolve(root);
+        return _worker.compose(tree);
+    }
+
+    @Override
+    public SpawnerElement parse(final String yaml) throws InvalidElementIdException, IOException {
+        return _worker.parse(yaml);
     }
 
     public static final String SIMPLE_YAML_RESOLVED = "This isn't really YAML, just a string with references:\n" +
@@ -34,9 +54,9 @@ public class TestSpawnerService extends AbstractSpawnerService {
     private static final String SIMPLE_ID_THREE = "SIMPLE_THREE";
 
     private static final String SIMPLE_YAML_ROOT  = "This isn't really YAML, just a string with references:\n" +
-                                                    " * #{SIMPLE_ONE}\n" +
-                                                    " * #{SIMPLE_TWO}\n" +
-                                                    " * #{SIMPLE_THREE}\n";
+                                                    " * ${SIMPLE_ONE}\n" +
+                                                    " * ${SIMPLE_TWO}\n" +
+                                                    " * ${SIMPLE_THREE}\n";
     private static final String SIMPLE_YAML_ONE   = "This is from SIMPLE_YAML_ONE";
     private static final String SIMPLE_YAML_TWO   = "This is from SIMPLE_YAML_TWO";
     private static final String SIMPLE_YAML_THREE = "This is from SIMPLE_YAML_THREE";
@@ -62,12 +82,12 @@ public class TestSpawnerService extends AbstractSpawnerService {
     private static final String COMPLEX_ID_THREE_THREE = "COMPLEX_THREE_THREE";
 
     private static final String COMPLEX_YAML_ROOT        = "This isn't really YAML, just a string with references:\n" +
-                                                           " * #{COMPLEX_ONE}\n" +
-                                                           " * #{COMPLEX_TWO}\n" +
-                                                           " * #{COMPLEX_THREE}\n";
-    private static final String COMPLEX_YAML_ONE         = "This is from COMPLEX_YAML_ONE, it includes #{COMPLEX_ONE_ONE}, #{COMPLEX_ONE_TWO}, and #{COMPLEX_ONE_THREE}";
-    private static final String COMPLEX_YAML_TWO         = "This is from COMPLEX_YAML_TWO, it includes #{COMPLEX_TWO_ONE}, #{COMPLEX_TWO_TWO}, and #{COMPLEX_TWO_THREE}";
-    private static final String COMPLEX_YAML_THREE       = "This is from COMPLEX_YAML_THREE, it includes #{COMPLEX_THREE_ONE}, #{COMPLEX_THREE_TWO}, and #{COMPLEX_THREE_THREE}";
+                                                           " * ${COMPLEX_ONE}\n" +
+                                                           " * ${COMPLEX_TWO}\n" +
+                                                           " * ${COMPLEX_THREE}\n";
+    private static final String COMPLEX_YAML_ONE         = "This is from COMPLEX_YAML_ONE, it includes ${COMPLEX_ONE_ONE}, ${COMPLEX_ONE_TWO}, and ${COMPLEX_ONE_THREE}";
+    private static final String COMPLEX_YAML_TWO         = "This is from COMPLEX_YAML_TWO, it includes ${COMPLEX_TWO_ONE}, ${COMPLEX_TWO_TWO}, and ${COMPLEX_TWO_THREE}";
+    private static final String COMPLEX_YAML_THREE       = "This is from COMPLEX_YAML_THREE, it includes ${COMPLEX_THREE_ONE}, ${COMPLEX_THREE_TWO}, and ${COMPLEX_THREE_THREE}";
     private static final String COMPLEX_YAML_ONE_ONE     = "COMPLEX_ONE_ONE";
     private static final String COMPLEX_YAML_ONE_TWO     = "COMPLEX_ONE_TWO";
     private static final String COMPLEX_YAML_ONE_THREE   = "COMPLEX_ONE_THREE";
@@ -77,6 +97,22 @@ public class TestSpawnerService extends AbstractSpawnerService {
     private static final String COMPLEX_YAML_THREE_ONE   = "COMPLEX_THREE_ONE";
     private static final String COMPLEX_YAML_THREE_TWO   = "COMPLEX_THREE_TWO";
     private static final String COMPLEX_YAML_THREE_THREE = "COMPLEX_THREE_THREE";
+
+    public static final String SITE_INFO_YAML_RESOLVED = "siteInfo:\n" + "    label: Site Information\n" + "    type: panel\n" + "    controls:\n" + "       siteId:\n" + "           label: Site ID\n" + "           type: text\n" + "           id: site-id\n" + "           description: Identifies your XNAT site.\n" + "           placeholder: Enter your XNAT site ID...\n" + "           url: /xapi/services/prefs/siteId/{siteId}\n" + "           default: XNAT\n" + "           validation:\n" + "               required: true\n" + "               type: xnat-id\n" + "       siteUrl:\n" + "           label: Site Url\n" + "           type: url\n" + "           description: The root URL for the site. This is passed to external services.\n" + "           placeholder: Enter the URL for your XNAT site...\n" + "           value: https://cnda.wustl.edu\n" + "           validation:\n" + "               required: true\n" + "       siteDescription:\n" + "           label: Site Description\n" + "           type: composite\n" + "           selection: radio\n" + "           url: /data/services/prefs/{desc}\n" + "           children:\n" + "               siteDescriptionPage:\n" + "                   id: desc-page\n" + "                   label: Page\n" + "                   type: site.path\n" + "                   description: The page to display for the site description, e.g. /screens/site_description.vm.\n" + "                   value: /screens/site_description.vm\n" + "                   placeholder: Enter a page for your site description...\n" + "                   validation:\n" + "                       required: true\n" + "               siteDescriptionMarkdown:\n" + "                   id: desc-markdown\n" + "                   label: Text (Markdown)\n" + "                   type: markdown\n" + "                   tooltip: XNAT allows you to use GitHub-flavored Markdown to create and format your own site description. [&gt;&gt; View Tutorial](http://foobar)\n" + "                   description: Compose a site description without referencing a template or site page.\n" + "                   validation:\n" + "                       required: true\n" + "       landingPage:\n" + "           label: Landing Page\n" + "           type: site.path\n" + "           description: The page to display when the user logs in.\n" + "           value: /screens/QuickSearch.vm\n" + "           placeholder: Enter the default landing page...\n" + "           overrides:\n" + "               target: homePage\n" + "               type: checkbox\n" + "               position: right\n" + "               description: Use this as my home page.\n" + "               hideTarget: false\n" + "           validation:\n" + "               required: true\n" + "       homePage:\n" + "           label: Home Page\n" + "           type: site.path\n" + "           description: The page to display when the user clicks the home link.\n" + "           value: /screens/AdminUsers.vm\n" + "           placeholder: Enter the default home page...\n" + "           validation:\n" + "               required: true\n";
+    public static final String SITE_ADMIN_ID_SITE_INFO    = "siteInfo";
+
+    private static final String SITE_ADMIN_ID_SITE_ID      = "siteId";
+    private static final String SITE_ADMIN_ID_SITE_URL     = "siteUrl";
+    private static final String SITE_ADMIN_ID_SITE_DESC    = "siteDescription";
+    private static final String SITE_ADMIN_ID_SITE_LANDING = "landingPage";
+    private static final String SITE_ADMIN_ID_SITE_HOME    = "homePage";
+
+    private static final String SITE_ADMIN_SITE_ID      = "siteId:\n" + "    label: Site ID\n" + "    type: text\n" + "    id: site-id\n" + "    description: Identifies your XNAT site.\n" + "    placeholder: Enter your XNAT site ID...\n" + "    url: /xapi/services/prefs/siteId/{siteId}\n" + "    default: XNAT\n" + "    validation:\n" + "        required: true\n" + "        type: xnat-id\n";
+    private static final String SITE_ADMIN_SITE_URL     = "siteUrl:\n" + "    label: Site Url\n" + "    type: url\n" + "    description: The root URL for the site. This is passed to external services.\n" + "    placeholder: Enter the URL for your XNAT site...\n" + "    value: https://cnda.wustl.edu\n" + "    validation:\n" + "        required: true\n";
+    private static final String SITE_ADMIN_SITE_DESC    = "siteDescription:\n" + "    label: Site Description\n" + "    type: composite\n" + "    selection: radio\n" + "    url: /data/services/prefs/{desc}\n" + "    children:\n" + "        siteDescriptionPage:\n" + "            id: desc-page\n" + "            label: Page\n" + "            type: site.path\n" + "            description: The page to display for the site description, e.g. /screens/site_description.vm.\n" + "            value: /screens/site_description.vm\n" + "            placeholder: Enter a page for your site description...\n" + "            validation:\n" + "                required: true\n" + "        siteDescriptionMarkdown:\n" + "            id: desc-markdown\n" + "            label: Text (Markdown)\n" + "            type: markdown\n" + "            tooltip: XNAT allows you to use GitHub-flavored Markdown to create and format your own site description. [&gt;&gt; View Tutorial](http://foobar)\n" + "            description: Compose a site description without referencing a template or site page.\n" + "            validation:\n" + "                required: true\n";
+    private static final String SITE_ADMIN_SITE_LANDING = "landingPage:\n" + "    label: Landing Page\n" + "    type: site.path\n" + "    description: The page to display when the user logs in.\n" + "    value: /screens/QuickSearch.vm\n" + "    placeholder: Enter the default landing page...\n" + "    overrides:\n" + "        target: homePage\n" + "        type: checkbox\n" + "        position: right\n" + "        description: Use this as my home page.\n" + "        hideTarget: false\n" + "    validation:\n" + "        required: true\n";
+    private static final String SITE_ADMIN_SITE_HOME    = "homePage:\n" + "    label: Home Page\n" + "    type: site.path\n" + "    description: The page to display when the user clicks the home link.\n" + "    value: /screens/AdminUsers.vm\n" + "    placeholder: Enter the default home page...\n" + "    validation:\n" + "        required: true\n";
+    private static final String SITE_ADMIN_SITE_INFO    = "siteInfo:\n" + "    label: Site Information\n" + "    type: panel\n" + "    controls:\n" + "       ${siteId}\n" + "       ${siteUrl}\n" + "       ${siteDescription}\n" + "       ${landingPage}\n" + "       ${homePage}\n";
 
     private static final Map<String, SpawnerElement> CONSTANT_ELEMENTS = new HashMap<String, SpawnerElement>() {{
         try {
@@ -97,8 +133,127 @@ public class TestSpawnerService extends AbstractSpawnerService {
             put(COMPLEX_ID_THREE_ONE, new SpawnerElement(COMPLEX_ID_THREE_ONE, COMPLEX_YAML_THREE_ONE));
             put(COMPLEX_ID_THREE_TWO, new SpawnerElement(COMPLEX_ID_THREE_TWO, COMPLEX_YAML_THREE_TWO));
             put(COMPLEX_ID_THREE_THREE, new SpawnerElement(COMPLEX_ID_THREE_THREE, COMPLEX_YAML_THREE_THREE));
+            put(SITE_ADMIN_ID_SITE_ID, new SpawnerElement(SITE_ADMIN_ID_SITE_ID, SITE_ADMIN_SITE_ID));
+            put(SITE_ADMIN_ID_SITE_URL, new SpawnerElement(SITE_ADMIN_ID_SITE_URL, SITE_ADMIN_SITE_URL));
+            put(SITE_ADMIN_ID_SITE_DESC, new SpawnerElement(SITE_ADMIN_ID_SITE_DESC, SITE_ADMIN_SITE_DESC));
+            put(SITE_ADMIN_ID_SITE_LANDING, new SpawnerElement(SITE_ADMIN_ID_SITE_LANDING, SITE_ADMIN_SITE_LANDING));
+            put(SITE_ADMIN_ID_SITE_HOME, new SpawnerElement(SITE_ADMIN_ID_SITE_HOME, SITE_ADMIN_SITE_HOME));
+            put(SITE_ADMIN_ID_SITE_INFO, new SpawnerElement(SITE_ADMIN_ID_SITE_INFO, SITE_ADMIN_SITE_INFO));
         } catch (InvalidElementIdException ignored) {
             // This just won't happen here.
         }
     }};
+
+    @Inject
+    private SpawnerWorker _worker;
+
+    @Override
+    public SpawnerElement newEntity(final Object... parameters) {
+        return null;
+    }
+
+    @Override
+    public void create(final SpawnerElement entity) {
+
+    }
+
+    @Override
+    public SpawnerElement create(final Object... parameters) {
+        return null;
+    }
+
+    @Override
+    public SpawnerElement retrieve(final long id) {
+        return null;
+    }
+
+    @Override
+    public void update(final SpawnerElement entity) {
+
+    }
+
+    @Override
+    public void delete(final long id) {
+
+    }
+
+    @Override
+    public void delete(final SpawnerElement entity) {
+
+    }
+
+    @Override
+    public List<SpawnerElement> getAll() {
+        return null;
+    }
+
+    @Override
+    public List<SpawnerElement> getAllWithDisabled() {
+        return null;
+    }
+
+    @Override
+    public long getCount() {
+        return 0;
+    }
+
+    @Override
+    public long getCountWithDisabled() {
+        return 0;
+    }
+
+    @Override
+    public void refresh(final SpawnerElement entity) {
+
+    }
+
+    @Override
+    public void refresh(final List<SpawnerElement> entities) {
+
+    }
+
+    @Override
+    public void refresh(final SpawnerElement... entities) {
+
+    }
+
+    @Override
+    public void refresh(final boolean initialize, final SpawnerElement entity) {
+
+    }
+
+    @Override
+    public void refresh(final boolean initialize, final List<SpawnerElement> entities) {
+
+    }
+
+    @Override
+    public void refresh(final boolean initialize, final SpawnerElement... entities) {
+
+    }
+
+    @Override
+    public List<Number> getRevisions(final long id) {
+        return null;
+    }
+
+    @Override
+    public SpawnerElement getRevision(final long id, final Number revision) {
+        return null;
+    }
+
+    @Override
+    public String validate(final SpawnerElement entity) {
+        return null;
+    }
+
+    @Override
+    public boolean getInitialize() {
+        return false;
+    }
+
+    @Override
+    public void setInitialize(final boolean initialize) {
+
+    }
 }
