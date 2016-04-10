@@ -1,7 +1,6 @@
 package org.nrg.xnat.spawner.services;
 
 import org.nrg.framework.orm.hibernate.BaseHibernateService;
-import org.nrg.framework.services.NrgService;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
 import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
@@ -11,7 +10,10 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
-    Pattern REGEX_NEW_ELEMENT = Pattern.compile("^([A-z0-9_-]+):[\\s]*$");
+    Pattern REGEX_NEW_ELEMENT               = Pattern.compile("^([A-z0-9_-]+):[\\s]*$");
+    Pattern REGEX_COMMENT                   = Pattern.compile("^[\\s]*#.*$");
+    Pattern REGEX_STRIP_COMMENT             = Pattern.compile("^(.+?)\\s*#.*$");
+    String  DEFAULT_SPAWNER_LOCATOR_PATTERN = "classpath*:META-INF/xnat/spawner/**/*-elements.yaml";
 
     /**
      * This retrieves the ID of all available spawner elements defined in the system.
@@ -24,7 +26,6 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
      * Returns the element with the indicated ID.
      *
      * @param elementId The ID of the element to retrieve.
-     *
      * @return The requested element if it exists, null otherwise.
      */
     SpawnerElement retrieve(final String elementId);
@@ -37,9 +38,7 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
      * Circular references result in a {@link CircularReferenceException}.
      *
      * @param elementId The ID of the element to resolve and return.
-     *
      * @return The fully resolved spawner element.
-     *
      * @throws CircularReferenceException When an element is referenced more than once within the same branch.
      */
     String fetch(final String elementId) throws CircularReferenceException, InvalidElementIdException;
@@ -49,12 +48,11 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
      * by taking the first non-blank line and, if that line starts with text at the first character and is terminated by
      * the ':' character (ignoring whitespace), using the text from that line. If no ID is found, the element is still
      * parsed and set as the {@link SpawnerElement#setYaml(String) YAML} for the element, but the ID is not set.
-     *
+     * <p>
      * Note that the resulting object is <em>not</em> persisted! You must {@link #create(Object...) create} the object
      * explicitly.
      *
      * @param text The text to be parsed as YAML.
-     *
      * @return The populated {@link SpawnerElement spawner element object}.
      */
     SpawnerElement parse(final String text) throws InvalidElementIdException, IOException;

@@ -1,11 +1,7 @@
 def vXnat = '1.7.0-SNAPSHOT'
 def vSpring = '4.2.5.RELEASE'
 def vSwagger = '2.3.1'
-def vHibernate = '4.3.11.Final'
-def vEhcache = '2.6.11'
 def vJackson = '2.6.5'
-def vSlf4j = '1.7.15'
-def vLog4j = '1.2.17'
 def vJunit = '4.12'
 def vH2 = '1.4.191'
 
@@ -46,10 +42,26 @@ repositories {
     jcenter()
 }
 
+task sourceJar(type: Jar, dependsOn: classes) {
+    from sourceSets.main.allSource
+}
+
+task javadocJar(type: Jar, dependsOn: javadoc) {
+    from javadoc.destinationDir
+}
+
 publishing {
     publications {
         mavenJava(MavenPublication) {
             from components.java
+
+            artifact sourceJar {
+                classifier "sources"
+            }
+
+            artifact javadocJar {
+                classifier "javadoc"
+            }
 
             pom.withXml {
                 def root = asNode()
@@ -103,6 +115,8 @@ dependencies {
     }
 
     compile "org.nrg:config:${vXnat}"
+
+    compile "org.springframework:spring-webmvc:${vSpring}"
 
     compile "io.springfox:springfox-swagger2:${vSwagger}"
     compile "io.springfox:springfox-swagger-ui:${vSwagger}"

@@ -1,6 +1,7 @@
 package org.nrg.xnat.spawner.services.impl;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.text.StrSubstitutor;
@@ -13,7 +14,7 @@ import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
 import org.nrg.xnat.spawner.services.SpawnerService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import javax.inject.Inject;
 import javax.inject.Named;
@@ -22,7 +23,7 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-@Service
+@Component
 public class SpawnerWorker {
     public TreeNode<SpawnerElement> resolve(final SpawnerElement element) throws InvalidElementIdException, CircularReferenceException {
         final String elementId = element.getElementId();
@@ -67,11 +68,16 @@ public class SpawnerWorker {
         if (StringUtils.isBlank(yaml)) {
             return element;
         }
-        element.setYaml(validateYaml(yaml));
+        final JsonNode jsonNode = validateYaml(yaml);
+        element.setYaml(yaml);
         final Matcher elementIdCandidate = SpawnerService.REGEX_NEW_ELEMENT.matcher(yaml.trim().split("\\r?\\n")[0]);
         if (elementIdCandidate.find()) {
             element.setElementId(elementIdCandidate.group(1));
         }
+        final JsonNode label = jsonNode.findValue("label");
+        element.setLabel(label != null ? label.asText(element.getElementId()) : element.getElementId());
+        final JsonNode description = jsonNode.get("description");
+        element.setDescription(description != null ? description.asText("") : "");
         return element;
     }
 
@@ -86,10 +92,10 @@ public class SpawnerWorker {
         }
     }
 
-    private String validateYaml(final String yaml) throws IOException {
-        _yamlObjectMapper.readTree(yaml);
-        return yaml;
+    private JsonNode validateYaml(final String yaml) throws IOException {
+        return _yamlObjectMapper.readTree(yaml);
     }
+
     private void validate(final TreeNode<SpawnerElement> treeNode) throws CircularReferenceException {
         final List<TreeNode<SpawnerElement>> ancestry = treeNode.getAncestry();
         if (ancestry.contains(treeNode)) {

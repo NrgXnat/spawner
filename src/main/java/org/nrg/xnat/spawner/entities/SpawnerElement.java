@@ -18,7 +18,7 @@ import java.io.IOException;
 import java.util.regex.Pattern;
 
 @Entity
-@Table(uniqueConstraints = @UniqueConstraint(columnNames = "elementId"), indexes = @Index(columnList = "elementId"))
+@Table(uniqueConstraints = {@UniqueConstraint(columnNames = "elementId"), @UniqueConstraint(columnNames = "elementId")}, indexes = @Index(columnList = "elementId"))
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE, region = "nrg")
 public class SpawnerElement extends AbstractHibernateEntity {
     public SpawnerElement() {
@@ -41,6 +41,23 @@ public class SpawnerElement extends AbstractHibernateEntity {
         _elementId = elementId;
     }
 
+    public String getLabel() {
+        return _label;
+    }
+
+    public void setLabel(final String label) {
+        _label = label;
+    }
+
+    @Column(columnDefinition = "varchar(1024)")
+    public String getDescription() {
+        return _description;
+    }
+
+    public void setDescription(final String description) {
+        _description = description;
+    }
+
     @Column(columnDefinition = "TEXT")
     public String getYaml() {
         return _yaml;
@@ -51,6 +68,7 @@ public class SpawnerElement extends AbstractHibernateEntity {
     }
 
     @Transient
+    @SuppressWarnings("WeakerAccess")
     public JsonNode asNode() {
         try {
             return _yamlObjectMapper.readTree(_yaml);
@@ -60,6 +78,7 @@ public class SpawnerElement extends AbstractHibernateEntity {
     }
 
     @Transient
+    @SuppressWarnings("unused")
     public String asJson() {
         try {
             final JsonNode node = asNode();
@@ -100,5 +119,7 @@ public class SpawnerElement extends AbstractHibernateEntity {
     private ObjectMapper _jsonObjectMapper;
 
     private String _elementId;
+    private String _label;
+    private String _description;
     private String _yaml;
 }

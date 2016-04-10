@@ -9,6 +9,7 @@ import org.nrg.xnat.spawner.entities.SpawnerElement;
 import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
 import org.nrg.xnat.spawner.repositories.SpawnerElementRepository;
+import org.nrg.xnat.spawner.services.SpawnerResourceLocator;
 import org.nrg.xnat.spawner.services.SpawnerService;
 import org.nrg.xnat.spawner.services.impl.SpawnerWorker;
 import org.slf4j.Logger;
@@ -17,7 +18,6 @@ import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.BeanInitializationException;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -66,12 +66,18 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
         try {
             elements = getSpawnerElementDefinitions();
             if (elements.size() > 0) {
+                if (_log.isDebugEnabled()) {
+                    _log.debug("Preparing to process {} spawner element definitions to look for new spawner elements.");
+                }
                 // This is slightly insane: because I'm in the service, I'm inside @Transactional, so I have to get the
                 // service through the application context so that I can get one that's properly proxied. This might be
                 // something that works properly when you have proxyTargetClass = true.
                 final SpawnerService service = _context.getBean(SpawnerService.class);
                 for (final SpawnerElement element : elements) {
                     if (!service.getAvailableSpawnerElementIds().contains(element.getElementId())) {
+                        if (_log.isDebugEnabled()) {
+                            _log.debug("Creating a new spawner element with element ID " + element.getElementId());
+                        }
                         service.create(element);
                     }
                 }
@@ -136,10 +142,10 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     private List<SpawnerElement> getSpawnerElementDefinitions() throws InvalidElementIdException {
         final List<SpawnerElement> elements = new ArrayList<>();
         try {
-            final PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
-            final Resource[] resources = resolver.getResources("classpath*:META-INF/xnat/**/*-spawner-elements.yaml");
-            for (final Resource resource : resources) {
-                elements.addAll(importElementsFromResource(resource));
+            for (final SpawnerResourceLocator locator : _resourceLocators) {
+                for (final Resource resource : locator.getResources()) {
+                    elements.addAll(importElementsFromResource(resource));
+                }
             }
         } catch (IOException e) {
             throw new RuntimeException("An error occurred trying to locate XNAT spawner element definitions.", e);
@@ -151,7 +157,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     private List<SpawnerElement> importElementsFromResource(final Resource resource) throws IOException, InvalidElementIdException {
         final List<SpawnerElement> elements = new ArrayList<>();
         try (final InputStream input = resource.getInputStream(); final BufferedReader reader = new BufferedReader(new InputStreamReader(input))) {
-            String line;
+            String        line;
             StringBuilder incoming = new StringBuilder();
             while ((line = reader.readLine()) != null) {
                 final Matcher newElement = REGEX_NEW_ELEMENT.matcher(line);
@@ -166,7 +172,15 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
                     }
                     incoming = new StringBuilder(line).append(System.lineSeparator());
                 } else {
-                    incoming.append(line).append(System.lineSeparator());
+                    final Matcher comment = REGEX_COMMENT.matcher(line);
+                    if (comment.matches()) {
+                        if (_log.isDebugEnabled()) {
+                            _log.debug("Ignoring line from incoming YAML because it's a comment: " + line);
+                        }
+                    } else {
+                        final Matcher stripComments = REGEX_STRIP_COMMENT.matcher(line);
+                        incoming.append(stripComments.find() ? stripComments.group(1) : line).append(System.lineSeparator());
+                    }
                 }
             }
             if (incoming.length() > 0) {
@@ -176,10 +190,14 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
         return elements;
     }
 
-    private static final Logger  _log              = LoggerFactory.getLogger(HibernateSpawnerService.class);
+    private static final Logger _log = LoggerFactory.getLogger(HibernateSpawnerService.class);
 
     @Inject
     private SpawnerWorker _worker;
+
+    @SuppressWarnings("MismatchedQueryAndUpdateOfCollection")
+    @Inject
+    private List<SpawnerResourceLocator> _resourceLocators;
 
     @Inject
     private ApplicationContext _context;
