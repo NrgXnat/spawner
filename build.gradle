@@ -3,6 +3,7 @@ def vSpring = '4.2.5.RELEASE'
 def vSwagger = '2.3.1'
 def vJackson = '2.6.5'
 def vJunit = '4.12'
+def vServletApi = '3.1.0'
 def vH2 = '1.4.191'
 
 def vGroovy = '2.4.6'
@@ -127,6 +128,7 @@ dependencies {
 
     testCompile "junit:junit:${vJunit}"
     testCompile "org.springframework:spring-test:${vSpring}"
+    testCompile "javax.servlet:javax.servlet-api:${vServletApi}"
     testCompile "com.h2database:h2:${vH2}"
 
 }

@@ -1,8 +1,10 @@
 package org.nrg.xnat.spawner.tests;
 
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.nrg.xnat.spawner.configuration.TestSpawnerApiConfiguration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ContextConfiguration;
@@ -17,7 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @RunWith(SpringJUnit4ClassRunner.class)
 @WebAppConfiguration
-@ContextConfiguration("test-servlet-context.xml")
+@ContextConfiguration(classes = TestSpawnerApiConfiguration.class)
 public class TestSpawnerApi {
 
     @Autowired
@@ -31,6 +33,7 @@ public class TestSpawnerApi {
     }
 
     @Test
+    @Ignore
     public void getAccount() throws Exception {
         this.mockMvc.perform(get("/accounts/1").accept(MediaType.parseMediaType("application/json;charset=UTF-8")))
                     .andExpect(status().isOk())
