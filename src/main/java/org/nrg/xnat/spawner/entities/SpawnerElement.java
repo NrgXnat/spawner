@@ -18,8 +18,7 @@ import java.io.IOException;
 import java.util.regex.Pattern;
 
 @Entity
-@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"namespace", "elementId"}),
-       indexes = @Index(columnList = "namespace, elementId"))
+@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"namespace", "elementId"}))
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE, region = "nrg")
 public class SpawnerElement extends AbstractHibernateEntity implements Comparable<SpawnerElement> {
 
