@@ -21,21 +21,21 @@ import static org.nrg.xnat.spawner.services.impl.constants.TestSpawnerService.*;
 public class SpawnerServiceFunctionTests {
     @Test
     public void testSimpleResolution() throws CircularReferenceException, InvalidElementIdException {
-        final String fetched = _testSpawnerService.fetch(SIMPLE_ID_ROOT);
+        final String fetched = _testSpawnerService.resolve(SIMPLE_ID_ROOT);
         assertNotNull(fetched);
         assertEquals(SIMPLE_YAML_RESOLVED, fetched);
     }
 
     @Test
     public void testComplexResolution() throws CircularReferenceException, InvalidElementIdException {
-        final String fetched = _testSpawnerService.fetch(COMPLEX_ID_ROOT);
+        final String fetched = _testSpawnerService.resolve(COMPLEX_ID_ROOT);
         assertNotNull(fetched);
         assertEquals(COMPLEX_YAML_RESOLVED, fetched);
     }
 
     @Test
     public void testSiteInfoResolution() throws CircularReferenceException, InvalidElementIdException {
-        final String fetched = _testSpawnerService.fetch(SITE_ADMIN_ID_SITE_INFO);
+        final String fetched = _testSpawnerService.resolve(SITE_ADMIN_ID_SITE_INFO);
         assertNotNull(fetched);
         assertEquals(SITE_INFO_YAML_RESOLVED, fetched);
     }

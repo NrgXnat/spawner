@@ -110,6 +110,7 @@ xnatSetup:
 
 siteAdmin:
     label: Administer XNAT
+    description: Administrative functions to configuring and managing XNAT.
     type: page
     contains: tabs
     contents:

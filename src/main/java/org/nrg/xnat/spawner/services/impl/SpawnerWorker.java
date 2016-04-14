@@ -76,7 +76,7 @@ public class SpawnerWorker {
         }
         final JsonNode label = jsonNode.findValue("label");
         element.setLabel(label != null ? label.asText(element.getElementId()) : element.getElementId());
-        final JsonNode description = jsonNode.get("description");
+        final JsonNode description = jsonNode.findValue("description");
         element.setDescription(description != null ? description.asText("") : "");
         return element;
     }

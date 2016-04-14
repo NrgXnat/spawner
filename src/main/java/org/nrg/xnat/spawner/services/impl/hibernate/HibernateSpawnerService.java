@@ -31,8 +31,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 
+import static org.nrg.xnat.spawner.entities.SpawnerElement.DEFAULT_NAMESPACE;
+
 @Service
 public class HibernateSpawnerService extends AbstractHibernateEntityService<SpawnerElement, SpawnerElementRepository> implements SpawnerService {
+
     /**
      * {@inheritDoc}
      */
@@ -62,9 +65,8 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
 
     @PostConstruct
     public void initialize() throws BeansException {
-        final List<SpawnerElement> elements;
         try {
-            elements = getSpawnerElementDefinitions();
+            final List<SpawnerElement> elements = getSpawnerElementDefinitions();
             if (elements.size() > 0) {
                 if (_log.isDebugEnabled()) {
                     _log.debug("Preparing to process {} spawner element definitions to look for new spawner elements.");
@@ -74,7 +76,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
                 // something that works properly when you have proxyTargetClass = true.
                 final SpawnerService service = _context.getBean(SpawnerService.class);
                 for (final SpawnerElement element : elements) {
-                    if (!service.getAvailableSpawnerElementIds().contains(element.getElementId())) {
+                    if (!service.getNamespacedElementIds(element.getNamespace()).contains(element.getElementId())) {
                         if (_log.isDebugEnabled()) {
                             _log.debug("Creating a new spawner element with element ID " + element.getElementId());
                         }
@@ -92,23 +94,12 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
      */
     @Transactional
     @Override
-    public List<String> getAvailableSpawnerElementIds() {
-        final List<String> elementIds = getDao().getAvailableSpawnerElementIds();
+    public List<String> getNamespaces() {
+        final List<String> namespaces = getDao().getNamespaces();
         if (_log.isDebugEnabled()) {
-            _log.debug("Fetching available spawner element IDs, found " + elementIds.size() + " total.");
+            _log.debug("Fetching available namespaces for the system, found " + namespaces.size() + " total.");
         }
-        return elementIds;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public SpawnerElement retrieve(final String elementId) {
-        if (_log.isDebugEnabled()) {
-            _log.debug("Retrieving element " + elementId);
-        }
-        return getDao().findByUniqueProperty("elementId", elementId);
+        return namespaces;
     }
 
     /**
@@ -116,17 +107,91 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
      */
     @Transactional
     @Override
-    public String fetch(final String elementId) throws InvalidElementIdException, CircularReferenceException {
+    public List<String> getDefaultElementIds() {
+        return getNamespacedElementIds(SpawnerElement.DEFAULT_NAMESPACE);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Transactional
+    @Override
+    public List<String> getNamespacedElementIds(final String namespace) {
+        final List<String> elements = getDao().getNamespaceElementIds(namespace);
         if (_log.isDebugEnabled()) {
-            _log.debug("Fetching element " + elementId);
+            _log.debug("Fetching available spawner element IDs for " + (StringUtils.isBlank(namespace) ? "the default namespace" : "namespace " + namespace), ", found " + elements.size() + " total.");
         }
-        final SpawnerElement root = retrieve(elementId);
+        return elements;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Transactional
+    @Override
+    public List<SpawnerElement> getDefaultElements() {
+        return getNamespacedElements(SpawnerElement.DEFAULT_NAMESPACE);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Transactional
+    @Override
+    public List<SpawnerElement> getNamespacedElements(final String namespace) {
+        final List<SpawnerElement> elements = getDao().getNamespaceElements(namespace);
+        if (_log.isDebugEnabled()) {
+            _log.debug("Fetching available spawner element IDs for " + (StringUtils.isBlank(namespace) ? "the default namespace" : "namespace " + namespace), ", found " + elements.size() + " total.");
+        }
+        return elements;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Transactional
+    @Override
+    public SpawnerElement retrieve(final String elementId) {
+        return retrieve(SpawnerElement.DEFAULT_NAMESPACE, elementId);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Transactional
+    @Override
+    public SpawnerElement retrieve(final String namespace, final String elementId) {
+        if (_log.isDebugEnabled()) {
+            _log.debug("Retrieving " + getFormattedElementId(namespace, elementId));
+        }
+        return getDao().getElement(namespace, elementId);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Transactional
+    @Override
+    public String resolve(final String elementId) throws InvalidElementIdException, CircularReferenceException {
+        return resolve(SpawnerElement.DEFAULT_NAMESPACE, elementId);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Transactional
+    @Override
+    public String resolve(final String namespace, final String elementId) throws CircularReferenceException, InvalidElementIdException {
+        if (_log.isDebugEnabled()) {
+            _log.debug("Fetching " + getFormattedElementId(namespace, elementId));
+        }
+        final SpawnerElement root = retrieve(namespace, elementId);
         if (root == null) {
             return null;
         }
         final TreeNode<SpawnerElement> tree = _worker.resolve(root);
         if (_log.isDebugEnabled()) {
-            _log.debug("Found a total of " + tree.size() + " elements referenced via root element " + root.getElementId());
+            _log.debug("Found a total of " + tree.size() + " elements referenced from " + getFormattedElementId(namespace, elementId));
         }
         return _worker.compose(tree);
     }
@@ -134,6 +199,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     /**
      * {@inheritDoc}
      */
+    @Transactional
     @Override
     public SpawnerElement parse(final String yaml) throws InvalidElementIdException, IOException {
         return _worker.parse(yaml);
@@ -155,6 +221,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     }
 
     private List<SpawnerElement> importElementsFromResource(final Resource resource) throws IOException, InvalidElementIdException {
+        final String namespace = getNamespaceFromResourceName(resource.getFilename());
         final List<SpawnerElement> elements = new ArrayList<>();
         try (final InputStream input = resource.getInputStream(); final BufferedReader reader = new BufferedReader(new InputStreamReader(input))) {
             String        line;
@@ -163,12 +230,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
                 final Matcher newElement = REGEX_NEW_ELEMENT.matcher(line);
                 if (newElement.find()) {
                     if (incoming.length() > 0) {
-                        final SpawnerElement element = parse(incoming.toString());
-                        if (StringUtils.isBlank(element.getElementId())) {
-                            _log.warn("Ignoring possibly valid YAML in the resource located at " + resource.getURI() + ": no element ID was specified before encountering indented text:" + System.lineSeparator() + element.getYaml());
-                        } else {
-                            elements.add(element);
-                        }
+                        addParsedElement(resource, namespace, elements, incoming);
                     }
                     incoming = new StringBuilder(line).append(System.lineSeparator());
                 } else {
@@ -184,10 +246,40 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
                 }
             }
             if (incoming.length() > 0) {
-                elements.add(parse(incoming.toString()));
+                addParsedElement(resource, namespace, elements, incoming);
             }
         }
         return elements;
+    }
+
+    private void addParsedElement(final Resource resource, final String namespace, final List<SpawnerElement> elements, final StringBuilder incoming) throws InvalidElementIdException, IOException {
+        final SpawnerElement element = parse(incoming.toString());
+        if (StringUtils.isBlank(element.getElementId())) {
+            _log.warn("Ignoring possibly valid YAML in the resource located at " + resource.getURI() + ": no element ID was specified before encountering indented text:" + System.lineSeparator() + element.getYaml());
+        } else {
+            element.setNamespace(namespace);
+            elements.add(element);
+        }
+    }
+
+    private String getNamespaceFromResourceName(final String filename) {
+        final Matcher matcher = REGEX_RESOURCE_NAMESPACE.matcher(filename);
+        if (matcher.find()) {
+            final String[] atoms = matcher.group(1).split("-");
+            if (atoms.length == 1) {
+                return atoms[0];
+            }
+            final StringBuilder buffer = new StringBuilder(atoms[0]);
+            for (int index = 1; index < atoms.length; index++) {
+                buffer.append(StringUtils.capitalize(atoms[index]));
+            }
+            return buffer.toString();
+        }
+        return null;
+    }
+
+    private String getFormattedElementId(final String namespace, final String elementId) {
+        return (StringUtils.isBlank(namespace) ? "default" : namespace + " namespace") + " element " + elementId;
     }
 
     private static final Logger _log = LoggerFactory.getLogger(HibernateSpawnerService.class);

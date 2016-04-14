@@ -18,18 +18,51 @@ import java.io.IOException;
 import java.util.regex.Pattern;
 
 @Entity
-@Table(uniqueConstraints = {@UniqueConstraint(columnNames = "elementId"), @UniqueConstraint(columnNames = "elementId")}, indexes = @Index(columnList = "elementId"))
+@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"namespace", "elementId"}),
+       indexes = @Index(columnList = "namespace, elementId"))
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE, region = "nrg")
-public class SpawnerElement extends AbstractHibernateEntity {
+public class SpawnerElement extends AbstractHibernateEntity implements Comparable<SpawnerElement> {
+
+    public static final String DEFAULT_NAMESPACE = "default";
+
     public SpawnerElement() {
         //
     }
 
     public SpawnerElement(final String elementId, final String yaml) throws InvalidElementIdException {
+        setNamespace(DEFAULT_NAMESPACE);
         setElementId(elementId);
         setYaml(yaml);
     }
 
+    @SuppressWarnings("unused")
+    public SpawnerElement(final String namespace, final String elementId, final String yaml) throws InvalidElementIdException {
+        setNamespace(namespace);
+        setElementId(elementId);
+        setYaml(yaml);
+    }
+
+    /**
+     * Indicates the namespace for this element. The namespace provides a way to organize groups of elements within the
+     * system and otherwise has no effect on the element's rendering.
+     *
+     * @return The element's namespace.
+     */
+    @Column(nullable = false)
+    public String getNamespace() {
+        return _namespace;
+    }
+
+    public void setNamespace(final String namespace) {
+        _namespace = namespace;
+    }
+
+    /**
+     * The element's individual ID. The element ID must be unique within its {@link #getNamespace() namespace}.
+     *
+     * @return The element's ID.
+     */
+    @Column(nullable = false)
     public String getElementId() {
         return _elementId;
     }
@@ -41,6 +74,11 @@ public class SpawnerElement extends AbstractHibernateEntity {
         _elementId = elementId;
     }
 
+    /**
+     * A readable label for the element. This should indicate the function and use for the element.
+     *
+     * @return The element's label.
+     */
     public String getLabel() {
         return _label;
     }
@@ -49,6 +87,11 @@ public class SpawnerElement extends AbstractHibernateEntity {
         _label = label;
     }
 
+    /**
+     * A description for the element.
+     *
+     * @return The element's description.
+     */
     @Column(columnDefinition = "varchar(1024)")
     public String getDescription() {
         return _description;
@@ -58,6 +101,11 @@ public class SpawnerElement extends AbstractHibernateEntity {
         _description = description;
     }
 
+    /**
+     * This is the element's payload that is delivered to the rendering client.
+     *
+     * @return The element payload.
+     */
     @Column(columnDefinition = "TEXT")
     public String getYaml() {
         return _yaml;
@@ -67,6 +115,12 @@ public class SpawnerElement extends AbstractHibernateEntity {
         _yaml = yaml;
     }
 
+    /**
+     * Deserializes the {@link #getYaml() YAML content} of this element as a JSON node object that can be more easily
+     * manipulated programmatically.
+     *
+     * @return The tree node structure for the element's YAML.
+     */
     @Transient
     @SuppressWarnings("WeakerAccess")
     public JsonNode asNode() {
@@ -77,6 +131,11 @@ public class SpawnerElement extends AbstractHibernateEntity {
         }
     }
 
+    /**
+     * Converts the {@link #getYaml() YAML content} of this element into the corresponding JSON.
+     *
+     * @return The element YAML converted to JSON.
+     */
     @Transient
     @SuppressWarnings("unused")
     public String asJson() {
@@ -89,18 +148,27 @@ public class SpawnerElement extends AbstractHibernateEntity {
     }
 
     @Override
-    public boolean equals(final Object o) {
-        if (this == o) {
+    public boolean equals(final Object other) {
+        if (this == other) {
             return true;
         }
 
-        if (!(o instanceof SpawnerElement)) {
+        if (!(other instanceof SpawnerElement)) {
             return false;
         }
 
-        final SpawnerElement that = (SpawnerElement) o;
+        final SpawnerElement that = (SpawnerElement) other;
 
-        return new EqualsBuilder().append(_elementId, that._elementId).append(_yaml, that._yaml).isEquals();
+        return new EqualsBuilder().append(_namespace, that._namespace).append(_elementId, that._elementId).append(_yaml, that._yaml).isEquals();
+    }
+
+    @Override
+    public int compareTo(final SpawnerElement other) {
+        if (other == null) {
+            return 1;
+        }
+        final int namespaces = _namespace.compareTo(other._namespace);
+        return namespaces == 0 ? 0 : _elementId.compareTo(other._elementId);
     }
 
     @Override
@@ -118,6 +186,7 @@ public class SpawnerElement extends AbstractHibernateEntity {
     @Named("jsonObjectMapper")
     private ObjectMapper _jsonObjectMapper;
 
+    private String _namespace;
     private String _elementId;
     private String _label;
     private String _description;

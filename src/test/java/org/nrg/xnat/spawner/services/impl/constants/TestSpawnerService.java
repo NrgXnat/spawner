@@ -10,16 +10,37 @@ import org.springframework.stereotype.Service;
 
 import javax.inject.Inject;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 public class TestSpawnerService implements SpawnerService {
     @Override
-    public List<String> getAvailableSpawnerElementIds() {
-        return new ArrayList<>(CONSTANT_ELEMENTS.keySet());
+    public List<String> getNamespaces() {
+        return Collections.singletonList(SpawnerElement.DEFAULT_NAMESPACE);
+    }
+
+    @Override
+    public List<String> getDefaultElementIds() {
+        final ArrayList<String> elementIds = new ArrayList<>(CONSTANT_ELEMENTS.keySet());
+        Collections.sort(elementIds);
+        return elementIds;
+    }
+
+    @Override
+    public List<String> getNamespacedElementIds(final String namespace) {
+        return getDefaultElementIds();
+    }
+
+    @Override
+    public List<SpawnerElement> getDefaultElements() {
+        final ArrayList<SpawnerElement> elements = new ArrayList<>(CONSTANT_ELEMENTS.values());
+        Collections.sort(elements);
+        return elements;
+    }
+
+    @Override
+    public List<SpawnerElement> getNamespacedElements(final String namespace) {
+        return getDefaultElements();
     }
 
     @Override
@@ -28,13 +49,23 @@ public class TestSpawnerService implements SpawnerService {
     }
 
     @Override
-    public String fetch(final String elementId) throws InvalidElementIdException, CircularReferenceException {
+    public SpawnerElement retrieve(final String namespace, final String elementId) {
+        return retrieve(elementId);
+    }
+
+    @Override
+    public String resolve(final String elementId) throws InvalidElementIdException, CircularReferenceException {
         final SpawnerElement root = retrieve(elementId);
         if (root == null) {
             return null;
         }
         final TreeNode<SpawnerElement> tree = _worker.resolve(root);
         return _worker.compose(tree);
+    }
+
+    @Override
+    public String resolve(final String namespace, final String elementId) throws CircularReferenceException, InvalidElementIdException {
+        return resolve(elementId);
     }
 
     @Override
@@ -153,8 +184,8 @@ public class TestSpawnerService implements SpawnerService {
     }
 
     @Override
-    public void create(final SpawnerElement entity) {
-
+    public SpawnerElement create(final SpawnerElement entity) {
+        return null;
     }
 
     @Override

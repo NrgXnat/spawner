@@ -13,22 +13,66 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
     Pattern REGEX_NEW_ELEMENT               = Pattern.compile("^([A-z0-9_-]+):[\\s]*$");
     Pattern REGEX_COMMENT                   = Pattern.compile("^[\\s]*#.*$");
     Pattern REGEX_STRIP_COMMENT             = Pattern.compile("^(.+?)\\s*#.*$");
+    Pattern REGEX_RESOURCE_NAMESPACE        = Pattern.compile("^(.+?)-elements.yaml$");
     String  DEFAULT_SPAWNER_LOCATOR_PATTERN = "classpath*:META-INF/xnat/spawner/**/*-elements.yaml";
 
     /**
-     * This retrieves the ID of all available spawner elements defined in the system.
+     * This retrieves the ID of all available spawner namespaces defined in the system.
      *
-     * @return A list containing all of the available spawner elements.
+     * @return A list containing all of the available spawner namespaces.
      */
-    List<String> getAvailableSpawnerElementIds();
+    List<String> getNamespaces();
+
+    /**
+     * This retrieves the ID of all available spawner elements defined for the default namespace.
+     *
+     * @return A list containing the IDs of the available spawner elements in the default namespace.
+     */
+    List<String> getDefaultElementIds();
+
+    /**
+     * This retrieves the ID of all available spawner elements defined for the indicated namespace.
+     *
+     * @param namespace    The namespace for which elements should be retrieved.
+     *
+     * @return A list containing the IDs of the available spawner elements in the indicated namespace.
+     */
+    List<String> getNamespacedElementIds(final String namespace);
+
+    /**
+     * This retrieves all available spawner elements defined for the default namespace.
+     *
+     * @return A list containing all of the available spawner elements in the default namespace.
+     */
+    List<SpawnerElement> getDefaultElements();
+
+    /**
+     * This retrieves all available spawner elements defined for the indicated namespace.
+     *
+     * @param namespace    The namespace for which elements should be retrieved.
+     *
+     * @return A list containing all of the available spawner elements for the indicated namespace.
+     */
+    List<SpawnerElement> getNamespacedElements(final String namespace);
 
     /**
      * Returns the element with the indicated ID.
      *
      * @param elementId The ID of the element to retrieve.
+     *
      * @return The requested element if it exists, null otherwise.
      */
     SpawnerElement retrieve(final String elementId);
+
+    /**
+     * Returns the element with the indicated ID.
+     *
+     * @param namespace The namespace to search.
+     * @param elementId The ID of the element to retrieve.
+     *
+     * @return The requested element if it exists, null otherwise.
+     */
+    SpawnerElement retrieve(final String namespace, final String elementId);
 
     /**
      * Fetches a fully resolved spawner element from the system. Fetching an element differs from simply {@link
@@ -38,21 +82,46 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
      * Circular references result in a {@link CircularReferenceException}.
      *
      * @param elementId The ID of the element to resolve and return.
+     *
      * @return The fully resolved spawner element.
+     *
      * @throws CircularReferenceException When an element is referenced more than once within the same branch.
      */
-    String fetch(final String elementId) throws CircularReferenceException, InvalidElementIdException;
+    String resolve(final String elementId) throws CircularReferenceException, InvalidElementIdException;
 
     /**
-     * Creates a new {@link SpawnerElement} from the submitted text. The element ID is extracted from well-formed text
-     * by taking the first non-blank line and, if that line starts with text at the first character and is terminated by
-     * the ':' character (ignoring whitespace), using the text from that line. If no ID is found, the element is still
-     * parsed and set as the {@link SpawnerElement#setYaml(String) YAML} for the element, but the ID is not set.
-     * <p>
-     * Note that the resulting object is <em>not</em> persisted! You must {@link #create(Object...) create} the object
-     * explicitly.
+     * Fetches a fully resolved spawner element from the system. Fetching an element differs from simply {@link
+     * #retrieve(String) retrieving} an element, since all references to dependent elements are resolved, meaning that
+     * fetching an element implies fetching the requested element <em>and</em> all elements referenced by the requested
+     * element <em>and</em> all elements referenced by those elements and so on, until the UI element is fully resolved.
+     * Circular references result in a {@link CircularReferenceException}.
+     *
+     * @param namespace The namespace to search.
+     * @param elementId The ID of the element to resolve and return.
+     *
+     * @return The fully resolved spawner element.
+     *
+     * @throws CircularReferenceException When an element is referenced more than once within the same branch.
+     */
+    String resolve(final String namespace, final String elementId) throws CircularReferenceException, InvalidElementIdException;
+
+    /**
+     * <p>Creates a new {@link SpawnerElement} from the submitted text:</p>
+     * <ul>
+     * <li>The element ID is extracted from well-formed text by taking the first non-blank line and, if that line
+     * starts with text at the first character and is terminated by the ':' character (ignoring whitespace), using
+     * the text from that line. If no ID is found, the element is still parsed and set as the {@link
+     * SpawnerElement#setYaml(String) YAML} for the element, but the ID is not set.</li>
+     * <li>The {@link SpawnerElement#getNamespace() element's namespace property} will not be set! The namespace
+     * property is used to make it easier to group and manage spawner elements in the system and are not rendered at
+     * all in the element's YAML. If your element requires a namespace setting, you should set that explicitly
+     * before persisting the element object, because...</li>
+     * <li>The resulting object is <em>not</em> persisted! You must {@link #create(Object...) create} the object
+     * explicitly if you want it saved to the system.</li>
+     * </ul>
      *
      * @param text The text to be parsed as YAML.
+     *
      * @return The populated {@link SpawnerElement spawner element object}.
      */
     SpawnerElement parse(final String text) throws InvalidElementIdException, IOException;
