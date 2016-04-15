@@ -28,7 +28,7 @@ public class HibernateSpawnerServiceTests {
         final List<String> namespaces = _service.getNamespaces();
         assertNotNull(namespaces);
         assertEquals(2, namespaces.size());
-        assertTrue(namespaces.contains("default"));
+        assertTrue(namespaces.contains(SpawnerElement.DEFAULT_NAMESPACE));
         assertTrue(namespaces.contains("siteAdmin"));
         
         final List<String> defaultElementIds = _service.getDefaultElementIds();

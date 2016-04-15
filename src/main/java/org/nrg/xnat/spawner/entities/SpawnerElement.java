@@ -22,7 +22,8 @@ import java.util.regex.Pattern;
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE, region = "nrg")
 public class SpawnerElement extends AbstractHibernateEntity implements Comparable<SpawnerElement> {
 
-    public static final String DEFAULT_NAMESPACE = "default";
+    public static final String DEFAULT_NAMESPACE = "xnat";
+    public static final String NAMESPACE_COLUMN = "character varying(255) default '" + DEFAULT_NAMESPACE + "'";
 
     public SpawnerElement() {
         //
@@ -47,7 +48,7 @@ public class SpawnerElement extends AbstractHibernateEntity implements Comparabl
      *
      * @return The element's namespace.
      */
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = NAMESPACE_COLUMN)
     public String getNamespace() {
         return _namespace;
     }
@@ -161,6 +162,7 @@ public class SpawnerElement extends AbstractHibernateEntity implements Comparabl
         return new EqualsBuilder().append(_namespace, that._namespace).append(_elementId, that._elementId).append(_yaml, that._yaml).isEquals();
     }
 
+    @SuppressWarnings("NullableProblems")
     @Override
     public int compareTo(final SpawnerElement other) {
         if (other == null) {

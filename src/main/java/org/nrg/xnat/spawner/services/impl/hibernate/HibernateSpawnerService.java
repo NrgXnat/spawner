@@ -279,7 +279,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     }
 
     private String getFormattedElementId(final String namespace, final String elementId) {
-        return (StringUtils.isBlank(namespace) ? "default" : namespace + " namespace") + " element " + elementId;
+        return (StringUtils.isBlank(namespace) ? SpawnerElement.DEFAULT_NAMESPACE : namespace + " namespace") + " element " + elementId;
     }
 
     private static final Logger _log = LoggerFactory.getLogger(HibernateSpawnerService.class);
