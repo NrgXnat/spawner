@@ -31,7 +31,7 @@ public class SpawnerApi extends AbstractXnatRestApi {
     @RequestMapping(value = "namespaces", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
     public ResponseEntity<List<String>> getNamespaces() {
-        final List<String> elementIds = _service.getDefaultElementIds();
+        final List<String> elementIds = _service.getNamespaces();
         if (_log.isDebugEnabled()) {
             _log.debug("Found " + elementIds.size() + " spawner element IDs.");
         }
