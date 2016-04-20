@@ -129,6 +129,7 @@ dependencies {
 
     testCompile "junit:junit:${vJunit}"
     testCompile "org.springframework:spring-test:${vSpring}"
+    testCompile "org.hamcrest:hamcrest-library:1.3"
     testCompile "javax.servlet:javax.servlet-api:${vServletApi}"
     testCompile "com.h2database:h2:${vH2}"
 
