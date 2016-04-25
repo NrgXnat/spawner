@@ -31,8 +31,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 
-import static org.nrg.xnat.spawner.entities.SpawnerElement.DEFAULT_NAMESPACE;
-
 @Service
 public class HibernateSpawnerService extends AbstractHibernateEntityService<SpawnerElement, SpawnerElementRepository> implements SpawnerService {
 

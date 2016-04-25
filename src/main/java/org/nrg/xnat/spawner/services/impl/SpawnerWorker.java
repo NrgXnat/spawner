@@ -41,9 +41,9 @@ public class SpawnerWorker {
             if (_log.isDebugEnabled()) {
                 _log.debug("Processing new element " + childId);
             }
-            final SpawnerElement child = _service.retrieve(childId);
+            final SpawnerElement child = _service.retrieve(element.getNamespace(), childId);
             if (child == null) {
-                throw new InvalidElementIdException("The element " + elementId + " references an unknown element: " + childId);
+                throw new InvalidElementIdException("The element " + elementId + " references an unknown element: " + element.getNamespace() + "/" + childId);
             }
             treeNode.addChild(resolve(child));
         }
