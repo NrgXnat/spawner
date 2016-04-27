@@ -85,6 +85,7 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
      *
      * @return The fully resolved spawner element.
      *
+     * @throws InvalidElementIdException When the ID specified for the element is invalid.
      * @throws CircularReferenceException When an element is referenced more than once within the same branch.
      */
     String resolve(final String elementId) throws CircularReferenceException, InvalidElementIdException;
@@ -101,6 +102,7 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
      *
      * @return The fully resolved spawner element.
      *
+     * @throws InvalidElementIdException When the ID specified for the element is invalid.
      * @throws CircularReferenceException When an element is referenced more than once within the same branch.
      */
     String resolve(final String namespace, final String elementId) throws CircularReferenceException, InvalidElementIdException;
@@ -123,6 +125,9 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
      * @param text The text to be parsed as YAML.
      *
      * @return The populated {@link SpawnerElement spawner element object}.
+     *
+     * @throws InvalidElementIdException When the ID specified for the element is invalid.
+     * @throws IOException When there's an I/O error attempting to parse the text.
      */
     SpawnerElement parse(final String text) throws InvalidElementIdException, IOException;
 }
