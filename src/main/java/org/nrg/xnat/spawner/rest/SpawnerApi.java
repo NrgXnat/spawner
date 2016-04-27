@@ -6,6 +6,7 @@ import io.swagger.annotations.ApiResponse;
 import io.swagger.annotations.ApiResponses;
 import org.apache.commons.lang3.StringUtils;
 import org.nrg.framework.annotations.XapiRestController;
+import org.nrg.framework.services.SerializerService;
 import org.nrg.xdat.rest.AbstractXnatRestApi;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
 import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
@@ -13,6 +14,7 @@ import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
 import org.nrg.xnat.spawner.services.SpawnerService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -80,7 +82,7 @@ public class SpawnerApi extends AbstractXnatRestApi {
 
     @ApiOperation(value = "Get the specified spawner element from the default namespace.", notes = "Retrieves the spawner element with the indicated ID from the default namespace.", response = SpawnerElement.class)
     @ApiResponses({@ApiResponse(code = 200, message = "The spawner element with the specified ID from the default namespace."), @ApiResponse(code = 404, message = "Not found"), @ApiResponse(code = 500, message = "Unexpected error")})
-    @RequestMapping(value = "element/{elementId}", produces = "text/x-yaml", method = RequestMethod.GET)
+    @RequestMapping(value = "element/{elementId}", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
     public ResponseEntity<SpawnerElement> getDefaultElement(@PathVariable("elementId") final String elementId) {
         return getNamespacedElement(SpawnerElement.DEFAULT_NAMESPACE, elementId);
@@ -88,7 +90,7 @@ public class SpawnerApi extends AbstractXnatRestApi {
 
     @ApiOperation(value = "Get the specified spawner element from the specified namespace.", notes = "Retrieves the spawner element with the indicated ID from the specified namespace.", response = SpawnerElement.class)
     @ApiResponses({@ApiResponse(code = 200, message = "The spawner element with the specified ID from the default namespace."), @ApiResponse(code = 404, message = "Namespace or element ID not found"), @ApiResponse(code = 500, message = "Unexpected error")})
-    @RequestMapping(value = "element/{namespace}/{elementId}", produces = "text/x-yaml", method = RequestMethod.GET)
+    @RequestMapping(value = "element/{namespace}/{elementId}", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
     public ResponseEntity<SpawnerElement> getNamespacedElement(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId) {
         final SpawnerElement element = _service.retrieve(namespace, elementId);
@@ -185,7 +187,7 @@ public class SpawnerApi extends AbstractXnatRestApi {
 
     @ApiOperation(value = "Resolves the specified spawner element from the default namespace.", notes = "This method retrieves the spawner element with the indicated ID from the default namespace, then resolves all of the referenced child elements as well, and renders a fully resolved YAML document that describes a complete interface.", response = String.class)
     @ApiResponses({@ApiResponse(code = 200, message = "The specified element was successfully located and resolved."), @ApiResponse(code = 404, message = "Element ID not found."), @ApiResponse(code = 500, message = "Unexpected error.")})
-    @RequestMapping(value = "resolve/{elementId}", produces = "text/x-yaml", method = RequestMethod.GET)
+    @RequestMapping(value = "resolve/{elementId}", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
     public ResponseEntity<String> resolveDefaultElement(@PathVariable("elementId") final String elementId) throws CircularReferenceException, InvalidElementIdException {
         return resolveNamespacedElement(SpawnerElement.DEFAULT_NAMESPACE, elementId);
@@ -193,7 +195,7 @@ public class SpawnerApi extends AbstractXnatRestApi {
 
     @ApiOperation(value = "Resolves the specified spawner element from the specified namespace.", notes = "This method retrieves the spawner element with the indicated ID from the specified namespace, then resolves all of the referenced child elements as well, and renders a fully resolved YAML document that describes a complete interface.", response = String.class)
     @ApiResponses({@ApiResponse(code = 200, message = "The specified element was successfully located and resolved."), @ApiResponse(code = 404, message = "Namespace or element ID not found."), @ApiResponse(code = 500, message = "Unexpected error.")})
-    @RequestMapping(value = "resolve/{namespace}/{elementId}", produces = "text/x-yaml", method = RequestMethod.GET)
+    @RequestMapping(value = "resolve/{namespace}/{elementId}", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
     public ResponseEntity<String> resolveNamespacedElement(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId) throws CircularReferenceException, InvalidElementIdException {
         final SpawnerElement element = _service.retrieve(namespace, elementId);
@@ -203,8 +205,18 @@ public class SpawnerApi extends AbstractXnatRestApi {
         if (_log.isDebugEnabled()) {
             _log.debug("Found spawner element with ID: " + elementId + ", returning.");
         }
-
-        return new ResponseEntity<>(_service.resolve(namespace, elementId), HttpStatus.OK);
+        String resolvedJson = "", resolvedYaml = _service.resolve(namespace, elementId);
+        if(false) {
+            return new ResponseEntity<>(resolvedJson, HttpStatus.OK);
+        }
+        Object resolvedResponse;
+        try {
+            resolvedResponse = _serializer.deserializeYaml(resolvedYaml);
+            resolvedJson = _serializer.toJson(resolvedResponse);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return new ResponseEntity<>(resolvedJson, HttpStatus.OK);
     }
 
     private String getFormattedNamespace(final String namespace) {
@@ -215,4 +227,7 @@ public class SpawnerApi extends AbstractXnatRestApi {
 
     @Inject
     private SpawnerService _service;
+
+    @Autowired
+    private SerializerService _serializer;
 }
