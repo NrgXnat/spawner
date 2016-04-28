@@ -5,6 +5,7 @@ import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiResponse;
 import io.swagger.annotations.ApiResponses;
 import org.apache.commons.lang3.StringUtils;
+import org.hibernate.exception.ConstraintViolationException;
 import org.nrg.framework.annotations.XapiRestController;
 import org.nrg.framework.services.SerializerService;
 import org.nrg.xdat.rest.AbstractXnatRestApi;
@@ -120,7 +121,7 @@ public class SpawnerApi extends AbstractXnatRestApi {
         if (status != null) {
             return new ResponseEntity<>(status);
         }
-        final SpawnerElement element = _service.retrieve(elementId);
+        final SpawnerElement element = _service.retrieve(namespace, elementId);
         if (element == null) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
@@ -181,7 +182,12 @@ public class SpawnerApi extends AbstractXnatRestApi {
         if (_log.isDebugEnabled()) {
             _log.debug("Trying to create new spawner element with ID " + element.getElementId() + " in the " + getFormattedNamespace(namespace) + ".");
         }
-        final SpawnerElement created = _service.create(element);
+        final SpawnerElement created;
+        try {
+            created = _service.create(element);
+        } catch(ConstraintViolationException cve) {
+            return new ResponseEntity<>("Save failed because spawner element with id='"+element.getElementId()+"' already exists. Try updating with PUT instead.", HttpStatus.BAD_REQUEST);
+        }
         return new ResponseEntity<>(created.getYaml(), HttpStatus.OK);
     }
 
@@ -213,8 +219,9 @@ public class SpawnerApi extends AbstractXnatRestApi {
         try {
             resolvedResponse = _serializer.deserializeYaml(resolvedYaml);
             resolvedJson = _serializer.toJson(resolvedResponse);
-        } catch (IOException e) {
+        } catch (Exception e) {
             e.printStackTrace();
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
         }
         return new ResponseEntity<>(resolvedJson, HttpStatus.OK);
     }
