@@ -264,6 +264,11 @@ public class TestSpawnerService implements SpawnerService {
     }
 
     @Override
+    public void flush() {
+
+    }
+
+    @Override
     public List<Number> getRevisions(final long id) {
         return null;
     }
