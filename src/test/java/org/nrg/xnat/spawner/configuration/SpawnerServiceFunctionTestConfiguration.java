@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Import;
 
 @Configuration
 @ComponentScan("org.nrg.xnat.spawner.services.impl.constants")
-@Import(SerializerConfiguration.class)
+@Import(BasicTestConfiguration.class)
 public class SpawnerServiceFunctionTestConfiguration {
     @Bean
     public SpawnerWorker spawnerWorker() {

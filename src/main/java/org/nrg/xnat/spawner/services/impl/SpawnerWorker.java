@@ -2,11 +2,11 @@ package org.nrg.xnat.spawner.services.impl;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.text.StrSubstitutor;
 import org.nrg.framework.exceptions.NrgServiceError;
 import org.nrg.framework.exceptions.NrgServiceRuntimeException;
+import org.nrg.framework.services.SerializerService;
 import org.nrg.framework.utilities.TreeNode;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
 import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
@@ -17,7 +17,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import javax.inject.Inject;
-import javax.inject.Named;
 import java.io.IOException;
 import java.util.*;
 import java.util.regex.Matcher;
@@ -93,7 +92,7 @@ public class SpawnerWorker {
     }
 
     private JsonNode validateYaml(final String yaml) throws IOException {
-        return _yamlObjectMapper.readTree(yaml);
+        return _serializer.deserializeYaml(yaml);
     }
 
     private void validate(final TreeNode<SpawnerElement> treeNode) throws CircularReferenceException {
@@ -141,7 +140,6 @@ public class SpawnerWorker {
     private SpawnerService _service;
 
     @Inject
-    @Named("yamlObjectMapper")
-    private ObjectMapper _yamlObjectMapper;
+    private SerializerService _serializer;
 }
 

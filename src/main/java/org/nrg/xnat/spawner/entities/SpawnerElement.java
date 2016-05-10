@@ -1,7 +1,6 @@
 package org.nrg.xnat.spawner.entities;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.hibernate.annotations.Cache;
@@ -9,10 +8,10 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.nrg.framework.exceptions.NrgServiceError;
 import org.nrg.framework.exceptions.NrgServiceRuntimeException;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntity;
+import org.nrg.framework.services.SerializerService;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
 
 import javax.inject.Inject;
-import javax.inject.Named;
 import javax.persistence.*;
 import java.io.IOException;
 import java.util.regex.Pattern;
@@ -125,7 +124,7 @@ public class SpawnerElement extends AbstractHibernateEntity implements Comparabl
     @SuppressWarnings("WeakerAccess")
     public JsonNode asNode() {
         try {
-            return _yamlObjectMapper.readTree(_yaml);
+            return _serializer.deserializeYaml(_yaml);
         } catch (IOException e) {
             throw new NrgServiceRuntimeException(NrgServiceError.Unknown, "An error occurred trying to deserialize YAML for element ID: " + _elementId, e);
         }
@@ -141,7 +140,7 @@ public class SpawnerElement extends AbstractHibernateEntity implements Comparabl
     public String asJson() {
         try {
             final JsonNode node = asNode();
-            return _jsonObjectMapper.writeValueAsString(node);
+            return _serializer.toJson(node);
         } catch (IOException e) {
             throw new NrgServiceRuntimeException(NrgServiceError.Unknown, "An error occurred trying to deserialize YAML for element ID: " + _elementId, e);
         }
@@ -180,12 +179,7 @@ public class SpawnerElement extends AbstractHibernateEntity implements Comparabl
     private static final Pattern ELEMENT_ID_REGEX = Pattern.compile("^[0-9a-zA-Z_-]+$");
 
     @Inject
-    @Named("yamlObjectMapper")
-    private ObjectMapper _yamlObjectMapper;
-
-    @Inject
-    @Named("jsonObjectMapper")
-    private ObjectMapper _jsonObjectMapper;
+    private SerializerService _serializer;
 
     private String _namespace;
     private String _elementId;

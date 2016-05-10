@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.nrg.framework.services.SerializerService;
 import org.nrg.xnat.spawner.configuration.BasicTestConfiguration;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
@@ -11,7 +12,6 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 
 import javax.inject.Inject;
-import javax.inject.Named;
 import java.io.IOException;
 
 import static junit.framework.TestCase.assertNotNull;
@@ -22,13 +22,12 @@ public class BasicJsonTests {
     @Test
     public void processMockJson() throws IOException {
         final Resource siteAdminJson = _loader.getResource("classpath:site-admin.json");
-        final JsonNode tree = _mapper.readTree(siteAdminJson.getInputStream());
+        final JsonNode tree = _serializer.deserializeJson(siteAdminJson.getInputStream());
         assertNotNull(tree);
     }
 
     @Inject
-    @Named("jsonObjectMapper")
-    private ObjectMapper _mapper;
+    private SerializerService _serializer;
 
     @Inject
     private ResourceLoader _loader;

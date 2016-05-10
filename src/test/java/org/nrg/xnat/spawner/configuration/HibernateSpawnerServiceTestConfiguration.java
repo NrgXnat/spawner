@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Import;
 
 @Configuration
 @ComponentScan({"org.nrg.xnat.spawner.services.impl.hibernate", "org.nrg.xnat.spawner.repositories"})
-@Import({OrmTestConfiguration.class, SerializerConfiguration.class})
+@Import({OrmTestConfiguration.class, BasicTestConfiguration.class})
 public class HibernateSpawnerServiceTestConfiguration {
     @Bean
     public HibernateEntityPackageList spawnerServiceEntities() {
