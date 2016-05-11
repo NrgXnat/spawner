@@ -1,5 +1,9 @@
 package org.nrg.xnat.spawner.rest;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiResponse;
@@ -195,7 +199,7 @@ public class SpawnerApi extends AbstractXnatRestApi {
     @ApiResponses({@ApiResponse(code = 200, message = "The specified element was successfully located and resolved."), @ApiResponse(code = 404, message = "Element ID not found."), @ApiResponse(code = 500, message = "Unexpected error.")})
     @RequestMapping(value = "resolve/{elementId}", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
-    public ResponseEntity<String> resolveDefaultElement(@PathVariable("elementId") final String elementId) throws CircularReferenceException, InvalidElementIdException {
+    public ResponseEntity<JsonNode> resolveDefaultElement(@PathVariable("elementId") final String elementId) throws CircularReferenceException, InvalidElementIdException {
         return resolveNamespacedElement(SpawnerElement.DEFAULT_NAMESPACE, elementId);
     }
 
@@ -203,27 +207,19 @@ public class SpawnerApi extends AbstractXnatRestApi {
     @ApiResponses({@ApiResponse(code = 200, message = "The specified element was successfully located and resolved."), @ApiResponse(code = 404, message = "Namespace or element ID not found."), @ApiResponse(code = 500, message = "Unexpected error.")})
     @RequestMapping(value = "resolve/{namespace}/{elementId}", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
-    public ResponseEntity<String> resolveNamespacedElement(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId) throws CircularReferenceException, InvalidElementIdException {
+    public ResponseEntity<JsonNode> resolveNamespacedElement(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId) throws CircularReferenceException, InvalidElementIdException {
         final SpawnerElement element = _service.retrieve(namespace, elementId);
         if (element == null) {
-            return new ResponseEntity<>("The element with ID " + elementId + " in the " + getFormattedNamespace(namespace) + " was not found.", HttpStatus.NOT_FOUND);
+            try {
+                return new ResponseEntity<>(_serializer.deserializeJson(new JsonError("The element with ID " + elementId + " in the " + getFormattedNamespace(namespace) + " was not found.").toString()), HttpStatus.NOT_FOUND);
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
         }
         if (_log.isDebugEnabled()) {
             _log.debug("Found spawner element with ID: " + elementId + ", returning.");
         }
-        String resolvedJson = "", resolvedYaml = _service.resolve(namespace, elementId);
-        if(false) {
-            return new ResponseEntity<>(resolvedJson, HttpStatus.OK);
-        }
-        Object resolvedResponse;
-        try {
-            resolvedResponse = _serializer.deserializeYaml(resolvedYaml);
-            resolvedJson = _serializer.toJson(resolvedResponse);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
-        }
-        return new ResponseEntity<>(resolvedJson, HttpStatus.OK);
+        return new ResponseEntity<>(element.asNode(), HttpStatus.OK);
     }
 
     private String getFormattedNamespace(final String namespace) {
@@ -237,4 +233,20 @@ public class SpawnerApi extends AbstractXnatRestApi {
 
     @Autowired
     private SerializerService _serializer;
+
+    private class JsonError{
+        private String error = "";
+        JsonError(String error){
+            this.error = error;
+        }
+        public String getError() {
+            return error;
+        }
+        public void setError(String error) {
+            this.error = error;
+        }
+        public String toString() {
+            return "{'error':'"+this.error+"'}";
+        }
+    }
 }
