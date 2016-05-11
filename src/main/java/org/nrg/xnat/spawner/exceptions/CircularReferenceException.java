@@ -4,9 +4,16 @@ import org.nrg.framework.exceptions.NrgServiceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
-@ResponseStatus(HttpStatus.BAD_REQUEST)
+@ResponseStatus(value = HttpStatus.BAD_REQUEST, reason = "A circular reference was found in the requested element.")
 public class CircularReferenceException extends NrgServiceException {
-    public CircularReferenceException(final String message) {
-        super(message);
+    public CircularReferenceException(final String elementId) {
+        super("A circular reference was found in the requested element: " + elementId);
+        _elementId = elementId;
     }
+
+    public String getElementId() {
+        return _elementId;
+    }
+
+    private final String _elementId;
 }

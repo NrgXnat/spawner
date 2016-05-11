@@ -3,9 +3,22 @@ package org.nrg.xnat.spawner.exceptions;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
-@ResponseStatus(HttpStatus.BAD_REQUEST)
+@ResponseStatus(value = HttpStatus.BAD_REQUEST, reason = "An invalid element ID was requested.")
 public class InvalidElementIdException extends Exception {
-    public InvalidElementIdException(final String message) {
-        super(message);
+    public InvalidElementIdException(final String namespace, final String invalidElementId) {
+        super("An invalid element ID was requested: " + namespace + "/" + invalidElementId);
+        _namespace = namespace;
+        _invalidElementId = invalidElementId;
     }
+
+    public String getNamespace() {
+        return _namespace;
+    }
+
+    public String getInvalidElementId() {
+        return _invalidElementId;
+    }
+
+    private final String _namespace;
+    private final String _invalidElementId;
 }

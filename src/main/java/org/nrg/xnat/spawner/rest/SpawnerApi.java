@@ -1,9 +1,6 @@
 package org.nrg.xnat.spawner.rest;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiResponse;
@@ -16,6 +13,7 @@ import org.nrg.xdat.rest.AbstractXnatRestApi;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
 import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
+import org.nrg.xnat.spawner.exceptions.InvalidYamlElementException;
 import org.nrg.xnat.spawner.services.SpawnerService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -169,7 +167,7 @@ public class SpawnerApi extends AbstractXnatRestApi {
     @ApiResponses({@ApiResponse(code = 200, message = "The new spawner element was successfully created."), @ApiResponse(code = 400, message = "Bad request, likely an invalid, missing, or duplicated element ID."), @ApiResponse(code = 403, message = "Access denied"), @ApiResponse(code = 500, message = "Unexpected error")})
     @RequestMapping(value = "element", consumes = {"text/plain", "text/x-yaml"}, produces = "text/x-yaml", method = RequestMethod.POST)
     @ResponseBody
-    public ResponseEntity<String> createDefaultElement(@RequestBody final String yaml) throws IOException, InvalidElementIdException {
+    public ResponseEntity<String> createDefaultElement(@RequestBody final String yaml) throws IOException, InvalidElementIdException, InvalidYamlElementException {
         return createNamespacedElement(SpawnerElement.DEFAULT_NAMESPACE, yaml);
     }
 
@@ -177,10 +175,10 @@ public class SpawnerApi extends AbstractXnatRestApi {
     @ApiResponses({@ApiResponse(code = 200, message = "The new spawner element was successfully created."), @ApiResponse(code = 400, message = "Bad request, likely an invalid, missing, or duplicated element ID."), @ApiResponse(code = 403, message = "Access denied"), @ApiResponse(code = 500, message = "Unexpected error")})
     @RequestMapping(value = "element/{namespace}", consumes = {"text/plain", "text/x-yaml"}, produces = "text/x-yaml", method = RequestMethod.POST)
     @ResponseBody
-    public ResponseEntity<String> createNamespacedElement(@PathVariable("namespace") String namespace, @RequestBody final String yaml) throws IOException, InvalidElementIdException {
+    public ResponseEntity<String> createNamespacedElement(@PathVariable("namespace") String namespace, @RequestBody final String yaml) throws IOException, InvalidElementIdException, InvalidYamlElementException {
         final SpawnerElement element = _service.parse(yaml);
         if (StringUtils.isBlank(element.getElementId())) {
-            throw new InvalidElementIdException("The submitted data does not compose a valid YAML element: it must start with \"elementId:\":");
+            throw new InvalidYamlElementException(yaml);
         }
         element.setNamespace(namespace);
         if (_log.isDebugEnabled()) {
@@ -199,7 +197,7 @@ public class SpawnerApi extends AbstractXnatRestApi {
     @ApiResponses({@ApiResponse(code = 200, message = "The specified element was successfully located and resolved."), @ApiResponse(code = 404, message = "Element ID not found."), @ApiResponse(code = 500, message = "Unexpected error.")})
     @RequestMapping(value = "resolve/{elementId}", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
-    public ResponseEntity<JsonNode> resolveDefaultElement(@PathVariable("elementId") final String elementId) throws CircularReferenceException, InvalidElementIdException {
+    public ResponseEntity<JsonNode> resolveDefaultElement(@PathVariable("elementId") final String elementId) throws CircularReferenceException, InvalidElementIdException, IOException {
         return resolveNamespacedElement(SpawnerElement.DEFAULT_NAMESPACE, elementId);
     }
 
@@ -207,19 +205,30 @@ public class SpawnerApi extends AbstractXnatRestApi {
     @ApiResponses({@ApiResponse(code = 200, message = "The specified element was successfully located and resolved."), @ApiResponse(code = 404, message = "Namespace or element ID not found."), @ApiResponse(code = 500, message = "Unexpected error.")})
     @RequestMapping(value = "resolve/{namespace}/{elementId}", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
-    public ResponseEntity<JsonNode> resolveNamespacedElement(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId) throws CircularReferenceException, InvalidElementIdException {
+    public ResponseEntity<JsonNode> resolveNamespacedElement(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId) throws CircularReferenceException, InvalidElementIdException, IOException {
         final SpawnerElement element = _service.retrieve(namespace, elementId);
         if (element == null) {
-            try {
-                return new ResponseEntity<>(_serializer.deserializeJson(new JsonError("The element with ID " + elementId + " in the " + getFormattedNamespace(namespace) + " was not found.").toString()), HttpStatus.NOT_FOUND);
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+            throw new InvalidElementIdException(getFormattedNamespace(namespace), elementId);
         }
         if (_log.isDebugEnabled()) {
             _log.debug("Found spawner element with ID: " + elementId + ", returning.");
         }
-        return new ResponseEntity<>(element.asNode(), HttpStatus.OK);
+        return new ResponseEntity<>(_serializer.deserializeYaml(_service.resolve(namespace, elementId)), HttpStatus.OK);
+    }
+
+    @ExceptionHandler(InvalidYamlElementException.class)
+    public ResponseEntity<String> handleInvalidYamlElementException(final InvalidYamlElementException exception) {
+        return new ResponseEntity<>("An invalid YAML element was submitted. The invalid YAML was: " + exception.getInvalidElement(), HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(InvalidElementIdException.class)
+    public ResponseEntity<String> handleInvalidElementIdException(final InvalidElementIdException exception) {
+        return new ResponseEntity<>("An invalid element ID was requested. The invalid ID was: " + exception.getNamespace() + "/" + exception.getInvalidElementId(), HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(CircularReferenceException.class)
+    public ResponseEntity<String> handleCircularReferenceException(final CircularReferenceException exception) {
+        return new ResponseEntity<>("A circular reference was found in the requested element: " + exception.getElementId(), HttpStatus.BAD_REQUEST);
     }
 
     private String getFormattedNamespace(final String namespace) {
@@ -233,20 +242,4 @@ public class SpawnerApi extends AbstractXnatRestApi {
 
     @Autowired
     private SerializerService _serializer;
-
-    private class JsonError{
-        private String error = "";
-        JsonError(String error){
-            this.error = error;
-        }
-        public String getError() {
-            return error;
-        }
-        public void setError(String error) {
-            this.error = error;
-        }
-        public String toString() {
-            return "{'error':'"+this.error+"'}";
-        }
-    }
 }

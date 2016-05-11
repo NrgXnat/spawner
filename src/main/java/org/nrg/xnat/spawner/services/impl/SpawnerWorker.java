@@ -42,7 +42,7 @@ public class SpawnerWorker {
             }
             final SpawnerElement child = _service.retrieve(element.getNamespace(), childId);
             if (child == null) {
-                throw new InvalidElementIdException("The element " + elementId + " references an unknown element: " + element.getNamespace() + "/" + childId);
+                throw new InvalidElementIdException(element.getNamespace(), elementId + "/" + childId);
             }
             treeNode.addChild(resolve(child));
         }

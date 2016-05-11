@@ -68,7 +68,7 @@ public class SpawnerElement extends AbstractHibernateEntity implements Comparabl
 
     public void setElementId(final String elementId) throws InvalidElementIdException {
         if (!ELEMENT_ID_REGEX.matcher(elementId).matches()) {
-            throw new InvalidElementIdException("The element ID is invalid: " + elementId);
+            throw new InvalidElementIdException(getNamespace(), elementId);
         }
         _elementId = elementId;
     }
