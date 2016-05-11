@@ -57,7 +57,7 @@ if (hasProperty("rt.17.jar")) {
     }
 } else {
     logger.warn "No value was set for the rt.17.jar build property, using the default bootstrap class path. You should consider setting rt.17.jar to indicate a jar file containing the Java 1.7 run-time library:\n"
-    logger.warn "  ./gradlew -Prt.17.jar=rt-1.7.0_45.jar war\n"
+    logger.warn "  ./gradlew -Prt.17.jar=rt-1.7.0_45.jar clean test\n"
 }
 
 task sourceJar(type: Jar, dependsOn: classes) {
