@@ -1,19 +1,16 @@
 package org.nrg.xnat.spawner.entities;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
-import org.nrg.framework.exceptions.NrgServiceError;
-import org.nrg.framework.exceptions.NrgServiceRuntimeException;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntity;
-import org.nrg.framework.services.SerializerService;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
 
-import javax.inject.Inject;
-import javax.persistence.*;
-import java.io.IOException;
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.Table;
+import javax.persistence.UniqueConstraint;
 import java.util.regex.Pattern;
 
 @Entity
@@ -114,38 +111,6 @@ public class SpawnerElement extends AbstractHibernateEntity implements Comparabl
         _yaml = yaml;
     }
 
-    /**
-     * Deserializes the {@link #getYaml() YAML content} of this element as a JSON node object that can be more easily
-     * manipulated programmatically.
-     *
-     * @return The tree node structure for the element's YAML.
-     */
-    @Transient
-    @SuppressWarnings("WeakerAccess")
-    public JsonNode asNode() {
-        try {
-            return _serializer.deserializeYaml(_yaml);
-        } catch (IOException e) {
-            throw new NrgServiceRuntimeException(NrgServiceError.Unknown, "An error occurred trying to deserialize YAML for element ID: " + _elementId, e);
-        }
-    }
-
-    /**
-     * Converts the {@link #getYaml() YAML content} of this element into the corresponding JSON.
-     *
-     * @return The element YAML converted to JSON.
-     */
-    @Transient
-    @SuppressWarnings("unused")
-    public String asJson() {
-        try {
-            final JsonNode node = asNode();
-            return _serializer.toJson(node);
-        } catch (IOException e) {
-            throw new NrgServiceRuntimeException(NrgServiceError.Unknown, "An error occurred trying to deserialize YAML for element ID: " + _elementId, e);
-        }
-    }
-
     @Override
     public boolean equals(final Object other) {
         if (this == other) {
@@ -177,9 +142,6 @@ public class SpawnerElement extends AbstractHibernateEntity implements Comparabl
     }
 
     private static final Pattern ELEMENT_ID_REGEX = Pattern.compile("^[0-9a-zA-Z_-]+$");
-
-    @Inject
-    private SerializerService _serializer;
 
     private String _namespace;
     private String _elementId;
