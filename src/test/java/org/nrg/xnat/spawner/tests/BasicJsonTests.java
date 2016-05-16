@@ -1,7 +1,6 @@
 package org.nrg.xnat.spawner.tests;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.nrg.framework.services.SerializerService;
@@ -13,6 +12,7 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 
 import javax.inject.Inject;
 import java.io.IOException;
+import java.io.InputStream;
 
 import static junit.framework.TestCase.assertNotNull;
 
@@ -22,8 +22,10 @@ public class BasicJsonTests {
     @Test
     public void processMockJson() throws IOException {
         final Resource siteAdminJson = _loader.getResource("classpath:site-admin.json");
-        final JsonNode tree = _serializer.deserializeJson(siteAdminJson.getInputStream());
-        assertNotNull(tree);
+        try (final InputStream inputStream = siteAdminJson.getInputStream()) {
+            final JsonNode tree = _serializer.deserializeJson(inputStream);
+            assertNotNull(tree);
+        }
     }
 
     @Inject
