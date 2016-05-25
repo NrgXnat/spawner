@@ -1,16 +1,16 @@
 package org.nrg.xnat.spawner.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
+import org.nrg.framework.exceptions.NrgServiceRuntimeException;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntity;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.Table;
-import javax.persistence.UniqueConstraint;
+import javax.persistence.*;
 import java.util.regex.Pattern;
 
 @Entity
@@ -111,6 +111,23 @@ public class SpawnerElement extends AbstractHibernateEntity implements Comparabl
         _yaml = yaml;
     }
 
+    @Transient
+    @JsonIgnore
+    public void updateFrom(final SpawnerElement other) {
+        if (StringUtils.isNotBlank(other.getElementId()) && !StringUtils.equals(other.getElementId(), getElementId())) {
+            throw new NrgServiceRuntimeException("You can't update the element ID from one spawner element to the other.");
+        }
+        if (other.getLabel() != null && !StringUtils.equals(other.getLabel(), getLabel())) {
+            setLabel(other.getLabel());
+        }
+        if (other.getDescription() != null && !StringUtils.equals(other.getDescription(), getDescription())) {
+            setDescription(other.getDescription());
+        }
+        if (other.getYaml() != null && !StringUtils.equals(other.getYaml(), getYaml())) {
+            setYaml(other.getYaml());
+        }
+    }
+    
     @Override
     public boolean equals(final Object other) {
         if (this == other) {

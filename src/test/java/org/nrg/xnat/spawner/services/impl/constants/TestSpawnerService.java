@@ -19,6 +19,42 @@ public class TestSpawnerService implements SpawnerService {
         return Collections.singletonList(SpawnerElement.DEFAULT_NAMESPACE);
     }
 
+    /**
+     * Locates the element definition file for the namespace and reloads all elements defined in that element definition
+     * file. This will not update or delete elements that are not in the current version of the element definition file.
+     * This includes elements that were added to the namespace separately from the element definition file or, more
+     * importantly, elements that were removed from the element definition file.
+     *
+     * @param namespace The namespace to be refreshed.
+     */
+    @Override
+    public void refreshNamespace(final String namespace) throws InvalidElementIdException {
+
+    }
+
+    /**
+     * Deletes all of the elements in the indicated namespace, locates the element definition file for the namespace and
+     * reloads all elements defined in that element definition file. Note the difference between this method and the
+     * {@link #refreshNamespace(String)} method. This method basically combines the functions of the {@link
+     * #deleteNamespace(String)} method and the {@link #refreshNamespace(String)} method.
+     *
+     * @param namespace The namespace to be purged and refreshed.
+     */
+    @Override
+    public void purgeAndRefreshNamespace(final String namespace) throws InvalidElementIdException {
+
+    }
+
+    /**
+     * Deletes all of the elements in the indicated namespace. This is effectively deleting the namespace itself.
+     *
+     * @param namespace The namespace to be deleted.
+     */
+    @Override
+    public void deleteNamespace(final String namespace) {
+
+    }
+
     @Override
     public List<String> getDefaultElementIds() {
         final ArrayList<String> elementIds = new ArrayList<>(CONSTANT_ELEMENTS.keySet());

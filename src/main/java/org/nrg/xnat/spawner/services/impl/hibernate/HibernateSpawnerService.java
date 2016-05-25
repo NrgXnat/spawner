@@ -105,6 +105,45 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
      */
     @Transactional
     @Override
+    public void refreshNamespace(final String namespace) throws InvalidElementIdException {
+        final List<SpawnerElement> definitions = getSpawnerElementDefinitions(namespace);
+        for (final SpawnerElement element : definitions) {
+            final SpawnerElement retrieved = retrieve(namespace, element.getElementId());
+            if (retrieved == null) {
+                create(element);
+            } else {
+                retrieved.updateFrom(element);
+            }
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Transactional
+    @Override
+    public void purgeAndRefreshNamespace(final String namespace) throws InvalidElementIdException {
+        deleteNamespace(namespace);
+        refreshNamespace(namespace);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Transactional
+    @Override
+    public void deleteNamespace(final String namespace) {
+        final List<SpawnerElement> elements = getDao().getNamespaceElements(namespace);
+        for (final SpawnerElement element : elements) {
+            delete(element);
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Transactional
+    @Override
     public List<String> getDefaultElementIds() {
         return getNamespacedElementIds(SpawnerElement.DEFAULT_NAMESPACE);
     }
@@ -218,6 +257,24 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
         return elements;
     }
 
+    private List<SpawnerElement> getSpawnerElementDefinitions(final String namespace) throws InvalidElementIdException {
+        final List<SpawnerElement> elements = new ArrayList<>();
+        final String definitionResourceName = getResourceNameFromNamespace(namespace);
+        try {
+            for (final SpawnerResourceLocator locator : _resourceLocators) {
+                for (final Resource resource : locator.getResources()) {
+                    if (StringUtils.equals(definitionResourceName, resource.getFilename())) {
+                        elements.addAll(importElementsFromResource(resource));
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw new RuntimeException("An error occurred trying to locate XNAT spawner element definitions.", e);
+        }
+
+        return elements;
+    }
+
     private List<SpawnerElement> importElementsFromResource(final Resource resource) throws IOException, InvalidElementIdException {
         final String namespace = getNamespaceFromResourceName(resource.getFilename());
         final List<SpawnerElement> elements = new ArrayList<>();
@@ -274,6 +331,22 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
             return buffer.toString();
         }
         return null;
+    }
+
+    private String getResourceNameFromNamespace(final String namespace) {
+        final StringBuilder buffer = new StringBuilder();
+        boolean initialized = false;
+        String[] atoms = namespace.split("(?=[A-Z])");
+        for (String atom : atoms) {
+            if (!initialized) {
+                buffer.append(atom);
+                initialized = true;
+            } else {
+                buffer.append("-").append(StringUtils.lowerCase(atom));
+            }
+        }
+        buffer.append("-elements.yaml");
+        return buffer.toString();
     }
 
     private String getFormattedElementId(final String namespace, final String elementId) {

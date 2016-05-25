@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
     Pattern REGEX_NEW_ELEMENT               = Pattern.compile("^([A-z0-9_-]+):[\\s]*$");
     Pattern REGEX_COMMENT                   = Pattern.compile("^[\\s]*#.*$");
-    Pattern REGEX_STRIP_COMMENT             = Pattern.compile("^(.+?)\\s*#.*$");
+    Pattern REGEX_STRIP_COMMENT             = Pattern.compile("^(.+?)\\s*##.*$");
     Pattern REGEX_RESOURCE_NAMESPACE        = Pattern.compile("^(.+?)-elements.yaml$");
     String  DEFAULT_SPAWNER_LOCATOR_PATTERN = "classpath*:META-INF/xnat/spawner/**/*-elements.yaml";
 
@@ -24,6 +24,35 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
     List<String> getNamespaces();
 
     /**
+     * Locates the element definition file for the namespace and reloads all elements defined in that element definition
+     * file. This will not update or delete elements that are not in the current version of the element definition file.
+     * This includes elements that were added to the namespace separately from the element definition file or, more
+     * importantly, elements that were removed from the element definition file.
+     *
+     * @param namespace The namespace to be refreshed.
+     * @throws InvalidElementIdException When one of the elements in the namespace has an invalid element ID.
+     */
+    void refreshNamespace(final String namespace) throws InvalidElementIdException;
+
+    /**
+     * Deletes all of the elements in the indicated namespace, locates the element definition file for the namespace and
+     * reloads all elements defined in that element definition file. Note the difference between this method and the
+     * {@link #refreshNamespace(String)} method. This method basically combines the functions of the {@link
+     * #deleteNamespace(String)} method and the {@link #refreshNamespace(String)} method.
+     *
+     * @param namespace The namespace to be purged and refreshed.
+     * @throws InvalidElementIdException When one of the elements in the namespace has an invalid element ID.
+     */
+    void purgeAndRefreshNamespace(final String namespace) throws InvalidElementIdException;
+
+    /**
+     * Deletes all of the elements in the indicated namespace. This is effectively deleting the namespace itself.
+     *
+     * @param namespace The namespace to be deleted.
+     */
+    void deleteNamespace(final String namespace);
+
+    /**
      * This retrieves the ID of all available spawner elements defined for the default namespace.
      *
      * @return A list containing the IDs of the available spawner elements in the default namespace.
@@ -33,8 +62,7 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
     /**
      * This retrieves the ID of all available spawner elements defined for the indicated namespace.
      *
-     * @param namespace    The namespace for which elements should be retrieved.
-     *
+     * @param namespace The namespace for which elements should be retrieved.
      * @return A list containing the IDs of the available spawner elements in the indicated namespace.
      */
     List<String> getNamespacedElementIds(final String namespace);
@@ -49,8 +77,7 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
     /**
      * This retrieves all available spawner elements defined for the indicated namespace.
      *
-     * @param namespace    The namespace for which elements should be retrieved.
-     *
+     * @param namespace The namespace for which elements should be retrieved.
      * @return A list containing all of the available spawner elements for the indicated namespace.
      */
     List<SpawnerElement> getNamespacedElements(final String namespace);
@@ -59,7 +86,6 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
      * Returns the element with the indicated ID.
      *
      * @param elementId The ID of the element to retrieve.
-     *
      * @return The requested element if it exists, null otherwise.
      */
     SpawnerElement retrieve(final String elementId);
@@ -69,7 +95,6 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
      *
      * @param namespace The namespace to search.
      * @param elementId The ID of the element to retrieve.
-     *
      * @return The requested element if it exists, null otherwise.
      */
     SpawnerElement retrieve(final String namespace, final String elementId);
@@ -82,10 +107,8 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
      * Circular references result in a {@link CircularReferenceException}.
      *
      * @param elementId The ID of the element to resolve and return.
-     *
      * @return The fully resolved spawner element.
-     *
-     * @throws InvalidElementIdException When the ID specified for the element is invalid.
+     * @throws InvalidElementIdException  When the ID specified for the element is invalid.
      * @throws CircularReferenceException When an element is referenced more than once within the same branch.
      */
     String resolve(final String elementId) throws CircularReferenceException, InvalidElementIdException;
@@ -99,10 +122,8 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
      *
      * @param namespace The namespace to search.
      * @param elementId The ID of the element to resolve and return.
-     *
      * @return The fully resolved spawner element.
-     *
-     * @throws InvalidElementIdException When the ID specified for the element is invalid.
+     * @throws InvalidElementIdException  When the ID specified for the element is invalid.
      * @throws CircularReferenceException When an element is referenced more than once within the same branch.
      */
     String resolve(final String namespace, final String elementId) throws CircularReferenceException, InvalidElementIdException;
@@ -123,11 +144,9 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
      * </ul>
      *
      * @param text The text to be parsed as YAML.
-     *
      * @return The populated {@link SpawnerElement spawner element object}.
-     *
      * @throws InvalidElementIdException When the ID specified for the element is invalid.
-     * @throws IOException When there's an I/O error attempting to parse the text.
+     * @throws IOException               When there's an I/O error attempting to parse the text.
      */
     SpawnerElement parse(final String text) throws InvalidElementIdException, IOException;
 }
