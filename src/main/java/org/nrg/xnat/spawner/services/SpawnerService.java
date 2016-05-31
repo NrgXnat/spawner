@@ -12,7 +12,6 @@ import java.util.regex.Pattern;
 public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
     Pattern REGEX_NEW_ELEMENT               = Pattern.compile("^([A-z0-9_-]+):[\\s]*$");
     Pattern REGEX_COMMENT                   = Pattern.compile("^[\\s]*#.*$");
-    Pattern REGEX_STRIP_COMMENT             = Pattern.compile("^(.+?)\\s*##.*$");
     Pattern REGEX_RESOURCE_NAMESPACE        = Pattern.compile("^(.+?)-elements.yaml$");
     String  DEFAULT_SPAWNER_LOCATOR_PATTERN = "classpath*:META-INF/xnat/spawner/**/*-elements.yaml";
 

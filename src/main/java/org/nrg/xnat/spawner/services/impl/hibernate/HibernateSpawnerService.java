@@ -295,8 +295,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
                             _log.debug("Ignoring line from incoming YAML because it's a comment: " + line);
                         }
                     } else {
-                        final Matcher stripComments = REGEX_STRIP_COMMENT.matcher(line);
-                        incoming.append(stripComments.find() ? stripComments.group(1) : line).append(System.lineSeparator());
+                        incoming.append(line).append(System.lineSeparator());
                     }
                 }
             }
