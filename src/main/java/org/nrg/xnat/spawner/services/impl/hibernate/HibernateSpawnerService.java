@@ -341,7 +341,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
                 buffer.append(atom);
                 initialized = true;
             } else {
-                buffer.append("-").append(StringUtils.lowerCase(atom));
+                buffer.append("-").append(StringUtils.uncapitalize(atom));
             }
         }
         buffer.append("-elements.yaml");
