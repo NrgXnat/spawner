@@ -32,17 +32,19 @@ public class SpawnerWorker {
         final TreeNode<SpawnerElement> treeNode = new TreeNode<>(element);
         validate(treeNode);
 
-        final List<String> references = extractReferencedIds(element.getYaml());
+        final List<List<String>> references = extractReferencedIds(element.getNamespace(), element.getYaml());
         if (_log.isDebugEnabled()) {
             _log.debug("Found " + references.size() + " references in the element " + elementId);
         }
-        for (final String childId : references) {
+        for (final List<String> reference : references) {
+            final String namespace = StringUtils.isNotBlank(reference.get(0)) ? reference.get(0) : element.getNamespace();
+            final String referenceId = reference.get(1);
             if (_log.isDebugEnabled()) {
-                _log.debug("Processing new element " + childId);
+                _log.debug("Processing new element " + namespace + ":" + referenceId);
             }
-            final SpawnerElement child = _service.retrieve(element.getNamespace(), childId);
+            final SpawnerElement child = _service.retrieve(namespace, referenceId);
             if (child == null) {
-                throw new InvalidElementIdException(element.getNamespace(), elementId + "/" + childId);
+                throw new InvalidElementIdException(namespace, referenceId);
             }
             treeNode.addChild(resolve(child));
         }
@@ -115,11 +117,13 @@ public class SpawnerWorker {
         }
     }
 
-    private List<String> extractReferencedIds(final String yaml) {
-        final List<String> matches = new ArrayList<>();
+    private List<List<String>> extractReferencedIds(final String defaultNamespace, final String yaml) {
+        final List<List<String>> matches = new ArrayList<>();
         final Matcher matcher = ELEMENT_REFERENCE.matcher(yaml);
         while (matcher.find()) {
-            matches.add(matcher.group(1));
+            final String ns = matcher.group("namespace");
+            final String element = matcher.group("element");
+            matches.add(Arrays.asList(StringUtils.isNotBlank(ns) ? ns : defaultNamespace, element));
         }
         return matches;
     }
@@ -134,7 +138,7 @@ public class SpawnerWorker {
     }
 
     private static final Logger  _log              = LoggerFactory.getLogger(SpawnerWorker.class);
-    private static final Pattern ELEMENT_REFERENCE = Pattern.compile("[$][{]([0-9a-zA-Z_-]+)[}]");
+    private static final Pattern ELEMENT_REFERENCE = Pattern.compile("[$][{](?<namespace>[0-9a-zA-Z_]+(?::))?(?<element>[0-9a-zA-Z_-]+)[}]");
 
     @Inject
     private SpawnerService _service;
