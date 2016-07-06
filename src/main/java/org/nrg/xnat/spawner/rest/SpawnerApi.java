@@ -9,7 +9,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.hibernate.exception.ConstraintViolationException;
 import org.nrg.framework.annotations.XapiRestController;
 import org.nrg.framework.services.SerializerService;
-import org.nrg.xdat.rest.AbstractXnatRestApi;
+import org.nrg.xdat.rest.AbstractXapiRestController;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
 import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
@@ -29,7 +29,7 @@ import java.util.List;
 @Api(description = "XNAT Spawner API")
 @XapiRestController
 @RequestMapping(value = "/spawner")
-public class SpawnerApi extends AbstractXnatRestApi {
+public class SpawnerApi extends AbstractXapiRestController {
 
     @ApiOperation(value = "Get list of available element namespaces in the system.", notes = "The spawner element namespaces provide organizational separation of spawner elements. This call returns a list of the namespaces in the XNAT system.", response = String.class, responseContainer = "List")
     @ApiResponses({@ApiResponse(code = 200, message = "A list of spawner element namespaces."), @ApiResponse(code = 500, message = "Unexpected error")})
@@ -108,7 +108,7 @@ public class SpawnerApi extends AbstractXnatRestApi {
         if (status != null) {
             return new ResponseEntity<>(status);
         }
-        _service.refreshNamespace(namespace);
+        _service.purgeAndRefreshNamespace(namespace);
         if (_log.isInfoEnabled()) {
             _log.info("User {} deleted all of the existing spawner elements in the namespace {}.", getSessionUser().getLogin(), getFormattedNamespace(namespace));
         }
