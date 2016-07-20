@@ -2,6 +2,10 @@ package org.nrg.xnat.spawner.configuration;
 
 import org.nrg.framework.configuration.FrameworkConfig;
 import org.nrg.framework.orm.hibernate.HibernateEntityPackageList;
+import org.nrg.xdat.security.XDATUserMgmtServiceImpl;
+import org.nrg.xdat.security.helpers.Users;
+import org.nrg.xdat.security.services.RoleHolder;
+import org.nrg.xdat.security.services.UserManagementServiceI;
 import org.nrg.xnat.spawner.services.SpawnerResourceLocator;
 import org.nrg.xnat.spawner.services.impl.SpawnerWorker;
 import org.springframework.context.annotation.Bean;

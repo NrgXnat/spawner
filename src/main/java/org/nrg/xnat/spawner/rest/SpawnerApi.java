@@ -10,6 +10,8 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.nrg.framework.annotations.XapiRestController;
 import org.nrg.framework.services.SerializerService;
 import org.nrg.xdat.rest.AbstractXapiRestController;
+import org.nrg.xdat.security.services.RoleHolder;
+import org.nrg.xdat.security.services.UserManagementServiceI;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
 import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
@@ -22,7 +24,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import javax.inject.Inject;
 import java.io.IOException;
 import java.util.List;
 
@@ -30,6 +31,12 @@ import java.util.List;
 @XapiRestController
 @RequestMapping(value = "/spawner")
 public class SpawnerApi extends AbstractXapiRestController {
+    @Autowired
+    public SpawnerApi(final UserManagementServiceI userManagementService, final RoleHolder roleHolder, final SpawnerService service, final SerializerService serializer) {
+        super(userManagementService, roleHolder);
+        _service = service;
+        _serializer = serializer;
+    }
 
     @ApiOperation(value = "Get list of available element namespaces in the system.", notes = "The spawner element namespaces provide organizational separation of spawner elements. This call returns a list of the namespaces in the XNAT system.", response = String.class, responseContainer = "List")
     @ApiResponses({@ApiResponse(code = 200, message = "A list of spawner element namespaces."), @ApiResponse(code = 500, message = "Unexpected error")})
@@ -235,8 +242,8 @@ public class SpawnerApi extends AbstractXapiRestController {
         final SpawnerElement created;
         try {
             created = _service.create(element);
-        } catch(ConstraintViolationException cve) {
-            return new ResponseEntity<>("Save failed because spawner element with id='"+element.getElementId()+"' already exists. Try updating with PUT instead.", HttpStatus.BAD_REQUEST);
+        } catch (ConstraintViolationException cve) {
+            return new ResponseEntity<>("Save failed because spawner element with id='" + element.getElementId() + "' already exists. Try updating with PUT instead.", HttpStatus.BAD_REQUEST);
         }
         return new ResponseEntity<>(created.getYaml(), HttpStatus.OK);
     }
@@ -285,9 +292,6 @@ public class SpawnerApi extends AbstractXapiRestController {
 
     private static final Logger _log = LoggerFactory.getLogger(SpawnerApi.class);
 
-    @Inject
-    private SpawnerService _service;
-
-    @Autowired
-    private SerializerService _serializer;
+    private final SpawnerService    _service;
+    private final SerializerService _serializer;
 }
