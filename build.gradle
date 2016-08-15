@@ -146,7 +146,9 @@ dependencies {
         transitive = false
     }
 
-    compile "org.nrg:config:${vXnat}"
+    compile("org.nrg:config:${vXnat}") {
+        exclude group: "xml-apis", module: "xml-apis"
+    }
 
     compile "org.springframework:spring-webmvc:${vSpring}"
     compile "org.springframework.security:spring-security-core:${vSpringSecurity}"
