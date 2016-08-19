@@ -1,6 +1,7 @@
 def vXnat = '1.7.0-SNAPSHOT'
 def vSpring = '4.2.7.RELEASE'
 def vSpringSecurity = '4.0.4.RELEASE'
+def vPostgreSQL = '9.4.1209.jre7'
 def vSwagger = '2.4.0'
 def vJackson = '2.6.5'
 def vJunit = '4.12'
@@ -149,6 +150,8 @@ dependencies {
     compile("org.nrg:config:${vXnat}") {
         exclude group: "xml-apis", module: "xml-apis"
     }
+
+    compile "org.postgresql:postgresql:${vPostgreSQL}"
 
     compile "org.springframework:spring-webmvc:${vSpring}"
     compile "org.springframework.security:spring-security-core:${vSpringSecurity}"

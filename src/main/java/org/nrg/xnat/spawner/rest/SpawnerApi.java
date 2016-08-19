@@ -1,10 +1,7 @@
 package org.nrg.xnat.spawner.rest;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
-import io.swagger.annotations.ApiResponse;
-import io.swagger.annotations.ApiResponses;
+import io.swagger.annotations.*;
 import org.apache.commons.lang3.StringUtils;
 import org.hibernate.exception.ConstraintViolationException;
 import org.nrg.framework.annotations.XapiRestController;
@@ -13,29 +10,34 @@ import org.nrg.xdat.rest.AbstractXapiRestController;
 import org.nrg.xdat.security.services.RoleHolder;
 import org.nrg.xdat.security.services.UserManagementServiceI;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
-import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
-import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
-import org.nrg.xnat.spawner.exceptions.InvalidYamlElementException;
+import org.nrg.xnat.spawner.exceptions.*;
 import org.nrg.xnat.spawner.services.SpawnerService;
+import org.nrg.xnat.spawner.validation.SpawnerValidationService;
+import org.nrg.xnat.spawner.validation.Validated;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Api(description = "XNAT Spawner API")
 @XapiRestController
 @RequestMapping(value = "/spawner")
 public class SpawnerApi extends AbstractXapiRestController {
     @Autowired
-    public SpawnerApi(final UserManagementServiceI userManagementService, final RoleHolder roleHolder, final SpawnerService service, final SerializerService serializer) {
+    public SpawnerApi(final UserManagementServiceI userManagementService, final RoleHolder roleHolder, final SpawnerService service, final SerializerService serializer, final SpawnerValidationService validationService) {
         super(userManagementService, roleHolder);
         _service = service;
         _serializer = serializer;
+        _validationService = validationService;
     }
 
     @ApiOperation(value = "Get list of available element namespaces in the system.", notes = "The spawner element namespaces provide organizational separation of spawner elements. This call returns a list of the namespaces in the XNAT system.", response = String.class, responseContainer = "List")
@@ -271,6 +273,122 @@ public class SpawnerApi extends AbstractXapiRestController {
         return new ResponseEntity<>(_serializer.deserializeYaml(_service.resolve(namespace, elementId)), HttpStatus.OK);
     }
 
+    @ApiOperation(value = "Returns all available validation methods.", notes = "This call returns a map keyed by the validation set and ID.", response = String.class, responseContainer = "Map")
+    @ApiResponses({@ApiResponse(code = 200, message = "Value was successfully validated."),
+                   @ApiResponse(code = 401, message = "Must be authenticated to access the XNAT REST API."),
+                   @ApiResponse(code = 404, message = "The specified validation method was not found."),
+                   @ApiResponse(code = 500, message = "An unexpected error occurred.")})
+    @RequestMapping(value = {"/validate/list"}, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.GET)
+    public ResponseEntity<Map<String, List<String>>> validateList() {
+        final HttpStatus status = hasPermittedRole("ROLE_USER");
+        if (status != null) {
+            return new ResponseEntity<>(status);
+        }
+
+        if (_log.isDebugEnabled()) {
+            _log.debug("User {} is requesting the validation list", getSessionUser().getUsername());
+        }
+
+        return new ResponseEntity<>(_validationService.getValidations(), HttpStatus.OK);
+    }
+
+    @ApiOperation(value = "Returns all available validation methods.", notes = "This call returns a map keyed by the validation set and ID.", response = String.class, responseContainer = "Map")
+    @ApiResponses({@ApiResponse(code = 200, message = "Value was successfully validated."),
+                   @ApiResponse(code = 401, message = "Must be authenticated to access the XNAT REST API."),
+                   @ApiResponse(code = 404, message = "The specified validation method was not found."),
+                   @ApiResponse(code = 500, message = "An unexpected error occurred.")})
+    @RequestMapping(value = {"/validate/list/{set}"}, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.GET)
+    public ResponseEntity<List<String>> validateListSet(@ApiParam(value = "The set of validations to retrieve", required = true) @PathVariable("set") final String set) {
+        final HttpStatus status = hasPermittedRole("ROLE_USER");
+        if (status != null) {
+            return new ResponseEntity<>(status);
+        }
+
+        if (_log.isDebugEnabled()) {
+            _log.debug("User {} is requesting the validation list", getSessionUser().getUsername());
+        }
+
+        final List<String> validations = new ArrayList<>(_validationService.getValidationSet(set).keySet());
+        return new ResponseEntity<>(validations, HttpStatus.OK);
+    }
+
+    @ApiOperation(value = "Validates the value in the request body with the indicated validation method.", notes = "Applies the given validation method to the value in the request body.", response = Validated.class)
+    @ApiResponses({@ApiResponse(code = 200, message = "Value was successfully validated."),
+                   @ApiResponse(code = 401, message = "Must be authenticated to access the XNAT REST API."),
+                   @ApiResponse(code = 404, message = "The specified validation method was not found."),
+                   @ApiResponse(code = 500, message = "An unexpected error occurred.")})
+    @RequestMapping(value = {"/validate/{validation}"}, consumes = MediaType.TEXT_PLAIN_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
+    public ResponseEntity<Validated> validateValidation(@ApiParam(value = "The validation method to be applied to the input value.", required = true) @PathVariable("validation") final String validation, @RequestBody final String value) throws UnknownValidationSetException {
+        final HttpStatus status = hasPermittedRole("ROLE_USER");
+        if (status != null) {
+            return new ResponseEntity<>(status);
+        }
+
+        if (_log.isDebugEnabled()) {
+            _log.debug("User {} is using the validation {} to validate the value: {}", getSessionUser().getUsername(), validation, value);
+        }
+
+        return new ResponseEntity<>(_validationService.validate(validation, value), HttpStatus.OK);
+    }
+
+    @ApiOperation(value = "Validates the value in the request body with the indicated validation method.", notes = "Applies the given validation method to the value in the request body.", response = Validated.class)
+    @ApiResponses({@ApiResponse(code = 200, message = "Value was successfully validated."),
+                   @ApiResponse(code = 401, message = "Must be authenticated to access the XNAT REST API."),
+                   @ApiResponse(code = 404, message = "The specified validation method was not found."),
+                   @ApiResponse(code = 500, message = "An unexpected error occurred.")})
+    @RequestMapping(value = {"/validate/{set}/{validation}"}, consumes = MediaType.TEXT_PLAIN_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
+    public ResponseEntity<Validated> validateValidation(@ApiParam(value = "The validation set to reference.", required = true) @PathVariable("set") final String set, @ApiParam(value = "The validation method to be applied to the input value.", required = true) @PathVariable("validation") final String validation, @RequestBody final String value) throws UnknownValidationSetException {
+        final HttpStatus status = hasPermittedRole("ROLE_USER");
+        if (status != null) {
+            return new ResponseEntity<>(status);
+        }
+
+        if (_log.isDebugEnabled()) {
+            _log.debug("User {} is using the validation {} to validate the value: {}", getSessionUser().getUsername(), validation, value);
+        }
+
+        return new ResponseEntity<>(_validationService.validate(set, validation, value), HttpStatus.OK);
+    }
+
+    @ApiOperation(value = "Validates the value in the request body with the indicated validation method.", notes = "Applies the given validation method to the value in the request body.", response = String.class, responseContainer = "Map")
+    @ApiResponses({@ApiResponse(code = 200, message = "Value was successfully validated."),
+                   @ApiResponse(code = 401, message = "Must be authenticated to access the XNAT REST API."),
+                   @ApiResponse(code = 404, message = "The specified validation method was not found."),
+                   @ApiResponse(code = 500, message = "An unexpected error occurred.")})
+    @RequestMapping(value = {"/validate/batch"}, consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
+    public ResponseEntity<Map<String, Validated>> validateValidation(@ApiParam("This is a map of element IDs, with each element ID corresponding to a map containing a value property, validation property, and optional set property. Both set and validation can specified with the validation property by using the form \"validation\": \"set:validation\".") @RequestBody final Map<String, Map<String, String>> elements) throws UnknownValidationSetException, InvalidValidationValueException {
+        final HttpStatus status = hasPermittedRole("ROLE_USER");
+        if (status != null) {
+            return new ResponseEntity<>(status);
+        }
+
+        if (_log.isDebugEnabled()) {
+            _log.debug("User {} is using the batch validation method to validate {} elements from IDs: {}", getSessionUser().getUsername(), elements.size(), elements.keySet());
+        }
+
+        final Map<String, Validated> validations = new HashMap<>();
+        for (final String id : elements.keySet()) {
+            final Map<String, String> values = elements.get(id);
+            final String value = values.get("value");
+            if (StringUtils.isBlank(value)) {
+                throw new InvalidValidationValueException(id);
+            }
+            final String validation;
+            final String set;
+            if (values.get("validation").contains(":")) {
+                final String[] atoms = values.get("validation").split(":", 2);
+                set = atoms[0];
+                validation = atoms[1];
+            } else {
+                set = values.containsKey("set") ? values.get("set") : SpawnerValidationService.STANDARD_SET;
+                validation = values.get("validation");
+            }
+            validations.put(id, _validationService.validate(set, validation, value));
+        }
+
+        return new ResponseEntity<>(validations, HttpStatus.OK);
+    }
+
     @ExceptionHandler(InvalidYamlElementException.class)
     public ResponseEntity<String> handleInvalidYamlElementException(final InvalidYamlElementException exception) {
         return new ResponseEntity<>("An invalid YAML element was submitted. The invalid YAML was: " + exception.getInvalidElement(), HttpStatus.BAD_REQUEST);
@@ -292,6 +410,7 @@ public class SpawnerApi extends AbstractXapiRestController {
 
     private static final Logger _log = LoggerFactory.getLogger(SpawnerApi.class);
 
-    private final SpawnerService    _service;
-    private final SerializerService _serializer;
+    private final SpawnerService           _service;
+    private final SerializerService        _serializer;
+    private final SpawnerValidationService _validationService;
 }
