@@ -278,7 +278,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 401, message = "Must be authenticated to access the XNAT REST API."),
                    @ApiResponse(code = 404, message = "The specified validation method was not found."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = {"/validate/list"}, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.GET)
+    @RequestMapping(value = "validate/list", produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.GET)
     public ResponseEntity<Map<String, List<String>>> validateList() {
         final HttpStatus status = hasPermittedRole("ROLE_USER");
         if (status != null) {
@@ -297,7 +297,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 401, message = "Must be authenticated to access the XNAT REST API."),
                    @ApiResponse(code = 404, message = "The specified validation method was not found."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = {"/validate/list/{set}"}, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.GET)
+    @RequestMapping(value = "validate/list/{set}", produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.GET)
     public ResponseEntity<List<String>> validateListSet(@ApiParam(value = "The set of validations to retrieve", required = true) @PathVariable("set") final String set) {
         final HttpStatus status = hasPermittedRole("ROLE_USER");
         if (status != null) {
@@ -317,7 +317,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 401, message = "Must be authenticated to access the XNAT REST API."),
                    @ApiResponse(code = 404, message = "The specified validation method was not found."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = {"/validate/{validation}"}, consumes = MediaType.TEXT_PLAIN_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
+    @RequestMapping(value = "validate/{validation}", consumes = MediaType.TEXT_PLAIN_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
     public ResponseEntity<Validated> validateValidation(@ApiParam(value = "The validation method to be applied to the input value.", required = true) @PathVariable("validation") final String validation, @RequestBody final String value) throws UnknownValidationSetException {
         final HttpStatus status = hasPermittedRole("ROLE_USER");
         if (status != null) {
@@ -336,7 +336,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 401, message = "Must be authenticated to access the XNAT REST API."),
                    @ApiResponse(code = 404, message = "The specified validation method was not found."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = {"/validate/{set}/{validation}"}, consumes = MediaType.TEXT_PLAIN_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
+    @RequestMapping(value = "validate/{set}/{validation}", consumes = MediaType.TEXT_PLAIN_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
     public ResponseEntity<Validated> validateValidation(@ApiParam(value = "The validation set to reference.", required = true) @PathVariable("set") final String set, @ApiParam(value = "The validation method to be applied to the input value.", required = true) @PathVariable("validation") final String validation, @RequestBody final String value) throws UnknownValidationSetException {
         final HttpStatus status = hasPermittedRole("ROLE_USER");
         if (status != null) {
@@ -355,7 +355,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 401, message = "Must be authenticated to access the XNAT REST API."),
                    @ApiResponse(code = 404, message = "The specified validation method was not found."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = {"/validate/batch"}, consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
+    @RequestMapping(value = "validate/batch", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
     public ResponseEntity<Map<String, Validated>> validateValidation(@ApiParam("This is a map of element IDs, with each element ID corresponding to a map containing a value property, validation property, and optional set property. Both set and validation can specified with the validation property by using the form \"validation\": \"set:validation\".") @RequestBody final Map<String, Map<String, String>> elements) throws UnknownValidationSetException, InvalidValidationValueException {
         final HttpStatus status = hasPermittedRole("ROLE_USER");
         if (status != null) {
