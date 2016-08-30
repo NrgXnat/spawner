@@ -328,9 +328,4 @@ public class TestSpawnerService implements SpawnerService {
     public void setInitialize(final boolean initialize) {
 
     }
-
-    @Override
-    public void initialize(SpawnerElement spawnerElement) {
-
-    }
 }
