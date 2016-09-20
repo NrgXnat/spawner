@@ -1,3 +1,12 @@
+/*
+ * spawner: org.nrg.xnat.spawner.services.impl.hibernate.HibernateSpawnerService
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2016, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
+ */
+
 package org.nrg.xnat.spawner.services.impl.hibernate;
 
 import org.apache.commons.lang3.StringUtils;

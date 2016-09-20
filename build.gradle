@@ -1,4 +1,13 @@
-def vXnat = '1.7.0-SNAPSHOT'
+/*
+ * spawner: build.gradle
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2016, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
+ */
+
+def vXnat = '1.7.0'
 def vSpring = '4.2.7.RELEASE'
 def vSpringSecurity = '4.0.4.RELEASE'
 def vPostgreSQL = '9.4.1209.jre7'
@@ -8,7 +17,7 @@ def vJunit = '4.12'
 def vServletApi = '3.1.0'
 def vH2 = '1.4.191'
 
-def vGroovy = '2.4.6'
+def vGroovy = '2.4.7'
 
 group 'org.nrg.xnat'
 version vXnat
