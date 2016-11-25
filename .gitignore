@@ -2,5 +2,5 @@
 *.log
 /target
 /build
-/.gradle
+/.gradle*
 /.idea
