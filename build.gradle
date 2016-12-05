@@ -7,7 +7,7 @@
  * Released under the Simplified BSD.
  */
 
-def vXnat = '1.7.1-SNAPSHOT'
+def vXnat = '1.7.1'
 def vSpring = '4.2.7.RELEASE'
 def vSpringSecurity = '4.0.4.RELEASE'
 def vPostgreSQL = '9.4.1209.jre7'
