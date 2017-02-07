@@ -263,7 +263,7 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiResponses({@ApiResponse(code = 200, message = "The specified element was successfully located and resolved."), @ApiResponse(code = 404, message = "Element ID not found."), @ApiResponse(code = 500, message = "Unexpected error.")})
     @RequestMapping(value = "resolve/{elementId}", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
-    public ResponseEntity<JsonNode> resolveDefaultElement(@PathVariable("elementId") final String elementId) throws CircularReferenceException, InvalidElementIdException, IOException {
+    public ResponseEntity<JsonNode> resolveDefaultElement(@PathVariable("elementId") final String elementId) throws CircularReferenceException, IOException {
         return resolveNamespacedElement(SpawnerElement.DEFAULT_NAMESPACE, elementId);
     }
 
@@ -271,15 +271,19 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiResponses({@ApiResponse(code = 200, message = "The specified element was successfully located and resolved."), @ApiResponse(code = 404, message = "Namespace or element ID not found."), @ApiResponse(code = 500, message = "Unexpected error.")})
     @RequestMapping(value = "resolve/{namespace}/{elementId}", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
-    public ResponseEntity<JsonNode> resolveNamespacedElement(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId) throws CircularReferenceException, InvalidElementIdException, IOException {
+    public ResponseEntity<JsonNode> resolveNamespacedElement(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId) throws CircularReferenceException, IOException {
         final SpawnerElement element = _service.retrieve(namespace, elementId);
         if (element == null) {
-            throw new InvalidElementIdException(getFormattedNamespace(namespace), elementId);
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         }
         if (_log.isDebugEnabled()) {
             _log.debug("Found spawner element with ID: " + elementId + ", returning.");
         }
-        return new ResponseEntity<>(_serializer.deserializeYaml(_service.resolve(namespace, elementId)), HttpStatus.OK);
+        try {
+            return new ResponseEntity<>(_serializer.deserializeYaml(_service.resolve(namespace, elementId)), HttpStatus.OK);
+        } catch (InvalidElementIdException e) {
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+        }
     }
 
     @ApiOperation(value = "Returns all available validation methods.", notes = "This call returns a map keyed by the validation set and ID.", response = String.class, responseContainer = "Map")
@@ -405,7 +409,7 @@ public class SpawnerApi extends AbstractXapiRestController {
 
     @ExceptionHandler(InvalidElementIdException.class)
     public ResponseEntity<String> handleInvalidElementIdException(final InvalidElementIdException exception) {
-        return new ResponseEntity<>("An invalid element ID was requested. The invalid ID was: " + exception.getNamespace() + "/" + exception.getInvalidElementId(), HttpStatus.BAD_REQUEST);
+        return new ResponseEntity<>("An invalid element ID was requested. The invalid ID was: " + exception.getNamespace() + "/" + exception.getInvalidElementId(), HttpStatus.NOT_FOUND);
     }
 
     @ExceptionHandler(CircularReferenceException.class)

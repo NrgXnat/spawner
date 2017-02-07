@@ -12,10 +12,10 @@ package org.nrg.xnat.spawner.exceptions;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
-@ResponseStatus(value = HttpStatus.BAD_REQUEST, reason = "An invalid element ID was requested.")
+@ResponseStatus(value = HttpStatus.NO_CONTENT, reason = "An element ID that doesn't exist was requested.")
 public class InvalidElementIdException extends Exception {
     public InvalidElementIdException(final String namespace, final String invalidElementId) {
-        super("An invalid element ID was requested: " + namespace + "/" + invalidElementId);
+        super("An element ID that doesn't exist was requested: " + namespace + "/" + invalidElementId);
         _namespace = namespace;
         _invalidElementId = invalidElementId;
     }

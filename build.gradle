@@ -7,6 +7,7 @@
  * Released under the Simplified BSD.
  */
 
+def vXnatDev = '1.7.3-SNAPSHOT'
 def vXnat = '1.7.2'
 def vSpring = '4.2.9.RELEASE'
 def vSpringSecurity = '4.0.4.RELEASE'
@@ -20,7 +21,7 @@ def vH2 = '1.4.191'
 def vGroovy = '2.4.7'
 
 group 'org.nrg.xnat'
-version vXnat
+version vXnatDev
 
 apply plugin: 'groovy'
 apply plugin: 'java'
@@ -153,7 +154,7 @@ def propertyWithDefault(def String property, def Object value) {
 }
 
 dependencies {
-    compile("org.nrg.xdat:core:${vXnat}") {
+    compile("org.nrg.xdat:core:${vXnatDev}") {
         transitive = false
     }
 
