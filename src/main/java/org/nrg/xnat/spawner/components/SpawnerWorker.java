@@ -1,5 +1,5 @@
 /*
- * spawner: org.nrg.xnat.spawner.services.impl.SpawnerWorker
+ * spawner: org.nrg.xnat.spawner.components.SpawnerWorker
  * XNAT http://www.xnat.org
  * Copyright (c) 2017, Washington University School of Medicine
  * All Rights Reserved
@@ -7,7 +7,7 @@
  * Released under the Simplified BSD.
  */
 
-package org.nrg.xnat.spawner.services.impl;
+package org.nrg.xnat.spawner.components;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -23,9 +23,9 @@ import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
 import org.nrg.xnat.spawner.services.SpawnerService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import javax.inject.Inject;
 import java.io.IOException;
 import java.util.*;
 import java.util.regex.Matcher;
@@ -33,6 +33,16 @@ import java.util.regex.Pattern;
 
 @Component
 public class SpawnerWorker {
+    @Autowired
+    public SpawnerWorker(final SerializerService serializer) {
+        _serializer = serializer;
+    }
+
+    public SpawnerWorker spawnerService(final SpawnerService service) {
+        _service = service;
+        return this;
+    }
+
     public TreeNode<SpawnerElement> resolve(final SpawnerElement element) throws InvalidElementIdException, CircularReferenceException {
         final String elementId = element.getElementId();
         if (_log.isDebugEnabled()) {
@@ -71,7 +81,6 @@ public class SpawnerWorker {
         final StrSubstitutor substitutor = new StrSubstitutor(children, "${", "}");
         return substitutor.replace(yaml);
     }
-
 
     public SpawnerElement parse(final String yaml) throws IOException, InvalidElementIdException {
         final SpawnerElement element = new SpawnerElement();
@@ -149,10 +158,6 @@ public class SpawnerWorker {
     private static final Logger  _log              = LoggerFactory.getLogger(SpawnerWorker.class);
     private static final Pattern ELEMENT_REFERENCE = Pattern.compile("[$][{](?<namespace>[0-9a-zA-Z_]+(?::))?(?<element>[0-9a-zA-Z_-]+)[}]");
 
-    @Inject
-    private SpawnerService _service;
-
-    @Inject
-    private SerializerService _serializer;
+    private       SpawnerService    _service;
+    private final SerializerService _serializer;
 }
-

@@ -9,10 +9,12 @@
 
 package org.nrg.xnat.spawner.services.impl.hibernate;
 
+import com.google.common.base.Joiner;
 import org.apache.commons.lang3.StringUtils;
 import org.nrg.framework.exceptions.NrgServiceError;
 import org.nrg.framework.exceptions.NrgServiceRuntimeException;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntityService;
+import org.nrg.framework.utilities.NameUtils;
 import org.nrg.framework.utilities.TreeNode;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
 import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
@@ -20,28 +22,35 @@ import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
 import org.nrg.xnat.spawner.repositories.SpawnerElementRepository;
 import org.nrg.xnat.spawner.services.SpawnerResourceLocator;
 import org.nrg.xnat.spawner.services.SpawnerService;
-import org.nrg.xnat.spawner.services.impl.SpawnerWorker;
+import org.nrg.xnat.spawner.components.SpawnerWorker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.BeanInitializationException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
-import org.springframework.core.io.Resource;
+import org.springframework.core.io.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.PostConstruct;
-import javax.inject.Inject;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Matcher;
 
 @Service
 public class HibernateSpawnerService extends AbstractHibernateEntityService<SpawnerElement, SpawnerElementRepository> implements SpawnerService {
+    @Autowired
+    public HibernateSpawnerService(final SpawnerWorker worker, final List<SpawnerResourceLocator> resourceLocators, final ApplicationContext context) {
+        _worker = worker.spawnerService(this);
+        _resourceLocators = resourceLocators;
+        _context = context;
+    }
 
     /**
      * {@inheritDoc}
@@ -285,10 +294,10 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     }
 
     private List<SpawnerElement> importElementsFromResource(final Resource resource) throws IOException, InvalidElementIdException {
-        final String namespace = getNamespaceFromResourceName(resource.getFilename());
+        final String namespace = getNamespaceFromResourceName(getResourcePath(resource));
         final List<SpawnerElement> elements = new ArrayList<>();
         try (final InputStream input = resource.getInputStream(); final BufferedReader reader = new BufferedReader(new InputStreamReader(input))) {
-            String        line;
+            String line;
             StringBuilder incoming = new StringBuilder();
             while ((line = reader.readLine()) != null) {
                 final Matcher newElement = REGEX_NEW_ELEMENT.matcher(line);
@@ -315,6 +324,33 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
         return elements;
     }
 
+    private String getResourcePath(final Resource resource) {
+        if (resource instanceof UrlResource) {
+            try {
+                return resource.getURI().toString();
+            } catch (IOException e) {
+                _log.warn("Got an error trying to get the URI of a UrlResource, using toString: " + resource.toString());
+                return resource.toString();
+            }
+        }
+        if (resource instanceof FileSystemResource) {
+            return ((FileSystemResource) resource).getPath();
+        }
+        if (resource instanceof ClassPathResource) {
+            return ((ClassPathResource) resource).getPath();
+        }
+        if (resource instanceof InputStreamResource) {
+            try {
+                return resource.getURI().toString();
+            } catch (IOException e) {
+                _log.warn("Got an error trying to get the URI of an InputStreamResource, using toString: " + resource.toString());
+                return resource.toString();
+            }
+        }
+        _log.info("No standard way to return a path from a resource of type " + resource.getClass() + ", using toString: " + resource.toString());
+        return resource.toString();
+    }
+
     private void addParsedElement(final Resource resource, final String namespace, final List<SpawnerElement> elements, final StringBuilder incoming) throws InvalidElementIdException, IOException {
         final SpawnerElement element = parse(incoming.toString());
         if (StringUtils.isBlank(element.getElementId())) {
@@ -325,36 +361,34 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
         }
     }
 
-    private String getNamespaceFromResourceName(final String filename) {
-        final Matcher matcher = REGEX_RESOURCE_NAMESPACE.matcher(filename);
+    /**
+     * Converts from a resource name, usually a package name or path delimited by the '/' or '.' characters between each
+     * token and words within each token delimited by the '-' character, to a namespace, with tokens separated by the ':'
+     * character and words within each token delimited by camel caps.
+     *
+     * @param resource The resource name, path, or package.
+     *
+     * @return The namespace converted from the resource name.
+     */
+    private String getNamespaceFromResourceName(final String resource) {
+        final Matcher matcher = REGEX_RESOURCE_NAMESPACE.matcher(resource);
         if (matcher.find()) {
-            final String[] atoms = matcher.group(1).split("-");
-            if (atoms.length == 1) {
-                return atoms[0];
-            }
-            final StringBuilder buffer = new StringBuilder(atoms[0]);
-            for (int index = 1; index < atoms.length; index++) {
-                buffer.append(StringUtils.capitalize(atoms[index]));
-            }
-            return buffer.toString();
+            return Joiner.on(":").join(NameUtils.convertResourceNamesToBeanIds(Arrays.asList(matcher.group("nselement").split("[/.]"))));
         }
         return null;
     }
 
+    /**
+     * Converts from a namespace, with tokens separated by the ':' character and words within each token delimited by
+     * camel caps, to a resource name, usually a package name or path delimited by the '/' character between each token
+     * and words within each token delimited by the '-' character.
+     *
+     * @param namespace The namespace.
+     *
+     * @return The resource name converted from the namespace.
+     */
     private String getResourceNameFromNamespace(final String namespace) {
-        final StringBuilder buffer = new StringBuilder();
-        boolean initialized = false;
-        String[] atoms = namespace.split("(?=[A-Z])");
-        for (String atom : atoms) {
-            if (!initialized) {
-                buffer.append(atom);
-                initialized = true;
-            } else {
-                buffer.append("-").append(StringUtils.uncapitalize(atom));
-            }
-        }
-        buffer.append("-elements.yaml");
-        return buffer.toString();
+        return Joiner.on("/").join(NameUtils.convertBeanIdsToResourceNames(Arrays.asList(namespace.split(":")))) + "-elements.yaml";
     }
 
     private String getFormattedElementId(final String namespace, final String elementId) {
@@ -363,13 +397,10 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
 
     private static final Logger _log = LoggerFactory.getLogger(HibernateSpawnerService.class);
 
-    @Inject
-    private SpawnerWorker _worker;
+    private final SpawnerWorker _worker;
 
     @SuppressWarnings("MismatchedQueryAndUpdateOfCollection")
-    @Inject
-    private List<SpawnerResourceLocator> _resourceLocators;
+    private final List<SpawnerResourceLocator> _resourceLocators;
 
-    @Inject
-    private ApplicationContext _context;
+    private final ApplicationContext _context;
 }

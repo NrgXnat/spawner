@@ -9,20 +9,26 @@
 
 package org.nrg.xnat.spawner.services.impl.constants;
 
+import org.nrg.framework.exceptions.NotFoundException;
 import org.nrg.framework.utilities.TreeNode;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
 import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
 import org.nrg.xnat.spawner.services.SpawnerService;
-import org.nrg.xnat.spawner.services.impl.SpawnerWorker;
+import org.nrg.xnat.spawner.components.SpawnerWorker;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.inject.Inject;
 import java.io.IOException;
 import java.util.*;
 
 @Service
 public class TestSpawnerService implements SpawnerService {
+    @Autowired
+    public TestSpawnerService(final SpawnerWorker worker) {
+        _worker = worker.spawnerService(this);
+    }
+
     @Override
     public List<String> getNamespaces() {
         return Collections.singletonList(SpawnerElement.DEFAULT_NAMESPACE);
@@ -220,7 +226,6 @@ public class TestSpawnerService implements SpawnerService {
         }
     }};
 
-    @Inject
     private SpawnerWorker _worker;
 
     @Override
@@ -240,6 +245,11 @@ public class TestSpawnerService implements SpawnerService {
 
     @Override
     public SpawnerElement retrieve(final long id) {
+        return null;
+    }
+
+    @Override
+    public SpawnerElement get(final long id) throws NotFoundException {
         return null;
     }
 

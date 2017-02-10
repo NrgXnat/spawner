@@ -158,6 +158,10 @@ dependencies {
         transitive = false
     }
 
+    compile("org.nrg:framework:${vXnatDev}") {
+        transitive = false
+    }
+
     compile("org.nrg:config:${vXnat}") {
         exclude group: "xml-apis", module: "xml-apis"
     }
