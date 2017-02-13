@@ -25,7 +25,6 @@ import java.util.Collections;
                 "org.nrg.xnat.spawner.rest",
                 "org.nrg.xnat.spawner.services.impl.hibernate",
                 "org.nrg.xnat.spawner.validation"})
-@Import(FrameworkConfig.class)
 public class SpawnerConfig {
     @Bean
     public HibernateEntityPackageList spawnerEntityPackages() {
