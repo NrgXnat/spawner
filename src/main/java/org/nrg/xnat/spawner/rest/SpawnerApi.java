@@ -15,7 +15,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.hibernate.exception.ConstraintViolationException;
 import org.nrg.framework.annotations.XapiRestController;
 import org.nrg.framework.services.SerializerService;
-import org.nrg.xdat.rest.AbstractXapiRestController;
+import org.nrg.xapi.rest.AbstractXapiRestController;
+import org.nrg.xapi.rest.XapiRequestMapping;
 import org.nrg.xdat.security.services.RoleHolder;
 import org.nrg.xdat.security.services.UserManagementServiceI;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
@@ -52,7 +53,7 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiOperation(value = "Get list of available element namespaces in the system.", notes = "The spawner element namespaces provide organizational separation of spawner elements. This call returns a list of the namespaces in the XNAT system.", response = String.class, responseContainer = "List")
     @ApiResponses({@ApiResponse(code = 200, message = "A list of spawner element namespaces."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "namespaces", produces = "application/json", method = RequestMethod.GET)
+    @XapiRequestMapping(value = "namespaces", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
     public ResponseEntity<List<String>> getNamespaces() {
         final List<String> elementIds = _service.getNamespaces();
@@ -65,7 +66,7 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiOperation(value = "Get list of element IDs in the system's default namespace.", notes = "The spawner element IDs function returns a list of all the IDs of spawner elements in the default namespace of the XNAT system.", response = String.class, responseContainer = "List")
     @ApiResponses({@ApiResponse(code = 200, message = "A list of spawner element IDs in the default namespace."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "ids", produces = "application/json", method = RequestMethod.GET)
+    @XapiRequestMapping(value = "ids", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
     public ResponseEntity<List<String>> getDefaultElementIds() {
         return getNamespacedElementIds(SpawnerElement.DEFAULT_NAMESPACE);
@@ -75,7 +76,7 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiResponses({@ApiResponse(code = 200, message = "A list of spawner element IDs for the specified namespace."),
                    @ApiResponse(code = 204, message = "Namespace not found or no elements exist."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "ids/{namespace}", produces = "application/json", method = RequestMethod.GET)
+    @XapiRequestMapping(value = "ids/{namespace}", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
     public ResponseEntity<List<String>> getNamespacedElementIds(@PathVariable final String namespace) {
         final List<String> elementIds = _service.getNamespacedElementIds(namespace);
@@ -88,7 +89,7 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiOperation(value = "Get list of spawner elements in the system's default namespace.", notes = "The default namespace spawner element function returns a list of all of the spawner elements in the default namespace of the XNAT system.", response = SpawnerElement.class, responseContainer = "List")
     @ApiResponses({@ApiResponse(code = 200, message = "A list of spawner elements from the default namespace."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "elements", produces = "application/json", method = RequestMethod.GET)
+    @XapiRequestMapping(value = "elements", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
     public ResponseEntity<List<SpawnerElement>> getDefaultElements() {
         return getNamespacedElements(SpawnerElement.DEFAULT_NAMESPACE);
@@ -98,7 +99,7 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiResponses({@ApiResponse(code = 200, message = "A list of spawner elements from the specified namespace."),
                    @ApiResponse(code = 204, message = "Namespace not found or no elements exist."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "elements/{namespace}", produces = "application/json", method = RequestMethod.GET)
+    @XapiRequestMapping(value = "elements/{namespace}", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
     public ResponseEntity<List<SpawnerElement>> getNamespacedElements(@PathVariable("namespace") final String namespace) {
         final List<SpawnerElement> elements = _service.getNamespacedElements(namespace);
@@ -115,7 +116,7 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiResponses({@ApiResponse(code = 200, message = "The spawner elements in the specified namespace were successfully refreshed."),
                    @ApiResponse(code = 404, message = "Namespace not found"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "elements/{namespace}", produces = "application/json", method = RequestMethod.PUT)
+    @XapiRequestMapping(value = "elements/{namespace}", produces = "application/json", method = RequestMethod.PUT)
     @ResponseBody
     public ResponseEntity<Void> refreshNamespacedElements(@PathVariable("namespace") final String namespace) throws InvalidElementIdException {
         final HttpStatus status = isPermitted();
@@ -133,7 +134,7 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiResponses({@ApiResponse(code = 200, message = "The spawner elements in the specified namespace were successfully purged and refreshed."),
                    @ApiResponse(code = 404, message = "Namespace not found"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "elements/{namespace}", produces = "application/json", method = RequestMethod.POST)
+    @XapiRequestMapping(value = "elements/{namespace}", produces = "application/json", method = RequestMethod.POST)
     @ResponseBody
     public ResponseEntity<Void> purgeAndRefreshNamespacedElements(@PathVariable("namespace") final String namespace) throws InvalidElementIdException {
         final HttpStatus status = isPermitted();
@@ -151,7 +152,7 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiResponses({@ApiResponse(code = 200, message = "The spawner elements in the specified namespace were successfully deleted."),
                    @ApiResponse(code = 404, message = "Namespace not found"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "elements/{namespace}", produces = "application/json", method = RequestMethod.DELETE)
+    @XapiRequestMapping(value = "elements/{namespace}", produces = "application/json", method = RequestMethod.DELETE)
     @ResponseBody
     public ResponseEntity<Void> deleteNamespacedElements(@PathVariable("namespace") final String namespace) {
         final HttpStatus status = isPermitted();
@@ -169,7 +170,7 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiResponses({@ApiResponse(code = 200, message = "The spawner element with the specified ID from the default namespace."),
                    @ApiResponse(code = 204, message = "Element ID doesn't exist or has no content."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "element/{elementId}", produces = "application/json", method = RequestMethod.GET)
+    @XapiRequestMapping(value = "element/{elementId}", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
     public ResponseEntity<SpawnerElement> getDefaultElement(@PathVariable("elementId") final String elementId) {
         return getNamespacedElement(SpawnerElement.DEFAULT_NAMESPACE, elementId);
@@ -179,7 +180,7 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiResponses({@ApiResponse(code = 200, message = "The spawner element with the specified ID from the default namespace."),
                    @ApiResponse(code = 204, message = "Namespace or element ID doesn't exist or has no content."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "element/{namespace}/{elementId}", produces = "application/json", method = RequestMethod.GET)
+    @XapiRequestMapping(value = "element/{namespace}/{elementId}", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
     public ResponseEntity<SpawnerElement> getNamespacedElement(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId) {
         final SpawnerElement element = _service.retrieve(namespace, elementId);
@@ -197,7 +198,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 403, message = "Access denied"),
                    @ApiResponse(code = 404, message = "Namespace or element ID not found"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "element/{elementId}", produces = "text/x-yaml", method = RequestMethod.PUT)
+    @XapiRequestMapping(value = "element/{elementId}", produces = "text/x-yaml", method = RequestMethod.PUT)
     @ResponseBody
     public ResponseEntity<String> updateDefaultElement(@PathVariable("elementId") final String elementId, @RequestBody final String yaml) {
         return updateNamespacedElement(SpawnerElement.DEFAULT_NAMESPACE, elementId, yaml);
@@ -208,7 +209,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 403, message = "Access denied"),
                    @ApiResponse(code = 404, message = "Namespace or element ID not found"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "element/{namespace}/{elementId}", produces = "text/x-yaml", method = RequestMethod.PUT)
+    @XapiRequestMapping(value = "element/{namespace}/{elementId}", produces = "text/x-yaml", method = RequestMethod.PUT)
     @ResponseBody
     public ResponseEntity<String> updateNamespacedElement(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId, @RequestBody final String yaml) {
         final HttpStatus status = isPermitted();
@@ -232,7 +233,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 403, message = "Access denied"),
                    @ApiResponse(code = 404, message = "Namespace or element ID not found"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "element/{elementId}", produces = "text/x-yaml", method = RequestMethod.DELETE)
+    @XapiRequestMapping(value = "element/{elementId}", produces = "text/x-yaml", method = RequestMethod.DELETE)
     @ResponseBody
     public ResponseEntity<Void> deleteDefaultElement(@PathVariable("elementId") final String elementId) {
         return deleteNamespacedElement(SpawnerElement.DEFAULT_NAMESPACE, elementId);
@@ -243,7 +244,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 403, message = "Access denied"),
                    @ApiResponse(code = 404, message = "Namespace or element ID not found"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "element/{namespace}/{elementId}", produces = "text/x-yaml", method = RequestMethod.DELETE)
+    @XapiRequestMapping(value = "element/{namespace}/{elementId}", produces = "text/x-yaml", method = RequestMethod.DELETE)
     @ResponseBody
     public ResponseEntity<Void> deleteNamespacedElement(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId) {
         final HttpStatus status = isPermitted();
@@ -266,7 +267,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 400, message = "Bad request, likely an invalid, missing, or duplicated element ID."),
                    @ApiResponse(code = 403, message = "Access denied"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "element", consumes = {"text/plain", "text/x-yaml"}, produces = "text/x-yaml", method = RequestMethod.POST)
+    @XapiRequestMapping(value = "element", consumes = {"text/plain", "text/x-yaml"}, produces = "text/x-yaml", method = RequestMethod.POST)
     @ResponseBody
     public ResponseEntity<String> createDefaultElement(@RequestBody final String yaml) throws IOException, InvalidElementIdException, InvalidYamlElementException {
         return createNamespacedElement(SpawnerElement.DEFAULT_NAMESPACE, yaml);
@@ -277,7 +278,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 400, message = "Bad request, likely an invalid, missing, or duplicated element ID."),
                    @ApiResponse(code = 403, message = "Access denied"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "element/{namespace}", consumes = {"text/plain", "text/x-yaml"}, produces = "text/x-yaml", method = RequestMethod.POST)
+    @XapiRequestMapping(value = "element/{namespace}", consumes = {"text/plain", "text/x-yaml"}, produces = "text/x-yaml", method = RequestMethod.POST)
     @ResponseBody
     public ResponseEntity<String> createNamespacedElement(@PathVariable("namespace") String namespace, @RequestBody final String yaml) throws IOException, InvalidElementIdException, InvalidYamlElementException {
         final SpawnerElement element = _service.parse(yaml);
@@ -301,7 +302,7 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiResponses({@ApiResponse(code = 200, message = "The specified element was successfully located and resolved."),
                    @ApiResponse(code = 204, message = "Element ID doesn't exist or has no content."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "resolve/{elementId}", produces = "application/json", method = RequestMethod.GET)
+    @XapiRequestMapping(value = "resolve/{elementId}", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
     public ResponseEntity<JsonNode> resolveDefaultElement(@PathVariable("elementId") final String elementId) throws CircularReferenceException, IOException {
         return resolveNamespacedElement(SpawnerElement.DEFAULT_NAMESPACE, elementId);
@@ -311,7 +312,7 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiResponses({@ApiResponse(code = 200, message = "The specified element was successfully located and resolved."),
                    @ApiResponse(code = 204, message = "Namespace or element ID doesn't exist or has no content."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "resolve/{namespace}/{elementId}", produces = "application/json", method = RequestMethod.GET)
+    @XapiRequestMapping(value = "resolve/{namespace}/{elementId}", produces = "application/json", method = RequestMethod.GET)
     @ResponseBody
     public ResponseEntity<JsonNode> resolveNamespacedElement(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId) throws CircularReferenceException, IOException {
         final SpawnerElement element = _service.retrieve(namespace, elementId);
@@ -333,7 +334,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 401, message = "Must be authenticated to access the XNAT REST API."),
                    @ApiResponse(code = 404, message = "The specified validation method was not found."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "validate/list", produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.GET)
+    @XapiRequestMapping(value = "validate/list", produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.GET)
     public ResponseEntity<Map<String, List<String>>> validateList() {
         final HttpStatus status = hasPermittedRole("ROLE_USER");
         if (status != null) {
@@ -352,7 +353,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 401, message = "Must be authenticated to access the XNAT REST API."),
                    @ApiResponse(code = 404, message = "The specified validation method was not found."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "validate/list/{set}", produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.GET)
+    @XapiRequestMapping(value = "validate/list/{set}", produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.GET)
     public ResponseEntity<List<String>> validateListSet(@ApiParam(value = "The set of validations to retrieve", required = true) @PathVariable("set") final String set) {
         final HttpStatus status = hasPermittedRole("ROLE_USER");
         if (status != null) {
@@ -372,7 +373,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 401, message = "Must be authenticated to access the XNAT REST API."),
                    @ApiResponse(code = 404, message = "The specified validation method was not found."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "validate/{validation}", consumes = MediaType.TEXT_PLAIN_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
+    @XapiRequestMapping(value = "validate/{validation}", consumes = MediaType.TEXT_PLAIN_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
     public ResponseEntity<Validated> validateValidation(@ApiParam(value = "The validation method to be applied to the input value.", required = true) @PathVariable("validation") final String validation, @RequestBody final String value) throws UnknownValidationSetException {
         final HttpStatus status = hasPermittedRole("ROLE_USER");
         if (status != null) {
@@ -391,7 +392,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 401, message = "Must be authenticated to access the XNAT REST API."),
                    @ApiResponse(code = 404, message = "The specified validation method was not found."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "validate/{set}/{validation}", consumes = MediaType.TEXT_PLAIN_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
+    @XapiRequestMapping(value = "validate/{set}/{validation}", consumes = MediaType.TEXT_PLAIN_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
     public ResponseEntity<Validated> validateValidation(@ApiParam(value = "The validation set to reference.", required = true) @PathVariable("set") final String set, @ApiParam(value = "The validation method to be applied to the input value.", required = true) @PathVariable("validation") final String validation, @RequestBody final String value) throws UnknownValidationSetException {
         final HttpStatus status = hasPermittedRole("ROLE_USER");
         if (status != null) {
@@ -410,7 +411,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 401, message = "Must be authenticated to access the XNAT REST API."),
                    @ApiResponse(code = 404, message = "The specified validation method was not found."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @RequestMapping(value = "validate/batch", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
+    @XapiRequestMapping(value = "validate/batch", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
     public ResponseEntity<Map<String, Validated>> validateValidation(@ApiParam("This is a map of element IDs, with each element ID corresponding to a map containing a value property, validation property, and optional set property. Both set and validation can specified with the validation property by using the form \"validation\": \"set:validation\".") @RequestBody final Map<String, Map<String, String>> elements) throws UnknownValidationSetException, InvalidValidationValueException {
         final HttpStatus status = hasPermittedRole("ROLE_USER");
         if (status != null) {
