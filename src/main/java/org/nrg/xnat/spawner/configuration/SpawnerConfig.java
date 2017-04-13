@@ -9,18 +9,17 @@
 
 package org.nrg.xnat.spawner.configuration;
 
-import org.nrg.framework.configuration.FrameworkConfig;
 import org.nrg.framework.orm.hibernate.HibernateEntityPackageList;
 import org.nrg.xnat.spawner.services.SpawnerResourceLocator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Import;
 
 import java.util.Collections;
 
 @Configuration
 @ComponentScan({"org.nrg.xnat.spawner.components",
+                "org.nrg.xnat.spawner.preferences",
                 "org.nrg.xnat.spawner.repositories",
                 "org.nrg.xnat.spawner.rest",
                 "org.nrg.xnat.spawner.services.impl.hibernate",

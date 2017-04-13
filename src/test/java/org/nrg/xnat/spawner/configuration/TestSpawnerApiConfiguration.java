@@ -15,7 +15,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 @Configuration
-@ComponentScan("org.nrg.xnat.spawner.controllers")
+@ComponentScan("org.nrg.xnat.spawner.rest")
 @Import({SpawnerConfig.class, OrmTestConfiguration.class, BasicTestConfiguration.class})
 public class TestSpawnerApiConfiguration {
 }

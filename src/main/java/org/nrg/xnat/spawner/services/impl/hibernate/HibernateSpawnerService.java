@@ -19,6 +19,7 @@ import org.nrg.framework.utilities.TreeNode;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
 import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
+import org.nrg.xnat.spawner.preferences.SpawnerPreferences;
 import org.nrg.xnat.spawner.repositories.SpawnerElementRepository;
 import org.nrg.xnat.spawner.services.SpawnerResourceLocator;
 import org.nrg.xnat.spawner.services.SpawnerService;
@@ -46,8 +47,9 @@ import java.util.regex.Matcher;
 @Service
 public class HibernateSpawnerService extends AbstractHibernateEntityService<SpawnerElement, SpawnerElementRepository> implements SpawnerService {
     @Autowired
-    public HibernateSpawnerService(final SpawnerWorker worker, final List<SpawnerResourceLocator> resourceLocators, final ApplicationContext context) {
+    public HibernateSpawnerService(final SpawnerWorker worker, final SpawnerPreferences preferences, final List<SpawnerResourceLocator> resourceLocators, final ApplicationContext context) {
         _worker = worker.spawnerService(this);
+        _preferences = preferences;
         _resourceLocators = resourceLocators;
         _context = context;
     }
@@ -82,15 +84,23 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     @PostConstruct
     public void initialize() throws BeansException {
         try {
+            // This is slightly insane: because I'm in the service, I'm inside @Transactional, so I have to get the
+            // service through the application context so that I can get one that's properly proxied. This might be
+            // something that works properly when you have proxyTargetClass = true.
+            final SpawnerService service = _context.getBean(SpawnerService.class);
+
+            final boolean purgeAndRefreshOnStartup = _preferences.getPurgeAndRefreshOnStartup();
+            if (purgeAndRefreshOnStartup) {
+                _log.debug("Spawner preferences indicates spawner namespaces should be purged and reloaded.");
+                for (final String namespace : service.getNamespaces()) {
+                    _log.debug("Purging namespace {}", namespace);
+                    service.deleteNamespace(namespace);
+                }
+            }
+
             final List<SpawnerElement> elements = getSpawnerElementDefinitions();
             if (elements.size() > 0) {
-                if (_log.isDebugEnabled()) {
-                    _log.debug("Preparing to process {} spawner element definitions to look for new spawner elements.");
-                }
-                // This is slightly insane: because I'm in the service, I'm inside @Transactional, so I have to get the
-                // service through the application context so that I can get one that's properly proxied. This might be
-                // something that works properly when you have proxyTargetClass = true.
-                final SpawnerService service = _context.getBean(SpawnerService.class);
+                _log.debug("Preparing to process {} spawner element definitions to look for new spawner elements.", elements.size());
                 for (final SpawnerElement element : elements) {
                     if (!service.getNamespacedElementIds(element.getNamespace()).contains(element.getElementId())) {
                         if (_log.isDebugEnabled()) {
@@ -399,7 +409,8 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
 
     private final SpawnerWorker _worker;
 
-    @SuppressWarnings("MismatchedQueryAndUpdateOfCollection")
+    private final SpawnerPreferences _preferences;
+
     private final List<SpawnerResourceLocator> _resourceLocators;
 
     private final ApplicationContext _context;
