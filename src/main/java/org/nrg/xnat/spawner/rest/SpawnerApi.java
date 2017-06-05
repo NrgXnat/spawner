@@ -38,6 +38,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.nrg.xdat.security.helpers.AccessLevel.Admin;
+
 @Api(description = "XNAT Spawner API")
 @XapiRestController
 @RequestMapping(value = "/spawner")
@@ -57,9 +59,7 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ResponseBody
     public ResponseEntity<List<String>> getNamespaces() {
         final List<String> elementIds = _service.getNamespaces();
-        if (_log.isDebugEnabled()) {
-            _log.debug("Found " + elementIds.size() + " spawner element IDs.");
-        }
+        _log.debug("Found {} spawner element IDs.", elementIds.size());
         return new ResponseEntity<>(elementIds, HttpStatus.OK);
     }
 
@@ -81,7 +81,7 @@ public class SpawnerApi extends AbstractXapiRestController {
     public ResponseEntity<List<String>> getNamespacedElementIds(@PathVariable final String namespace) {
         final List<String> elementIds = _service.getNamespacedElementIds(namespace);
         if (_log.isDebugEnabled()) {
-            _log.debug("Found " + elementIds.size() + " spawner element IDs in the " + (getFormattedNamespace(namespace)) + ".");
+            _log.debug("Found {} spawner element IDs in the {}.", elementIds.size(), getFormattedNamespace(namespace));
         }
         return new ResponseEntity<>(elementIds, HttpStatus.OK);
     }
@@ -107,7 +107,7 @@ public class SpawnerApi extends AbstractXapiRestController {
             return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         }
         if (_log.isDebugEnabled()) {
-            _log.debug("Found " + elements.size() + " spawner elements in the " + (getFormattedNamespace(namespace)) + ".");
+            _log.debug("Found {} spawner element IDs in the {}.", elements.size(), getFormattedNamespace(namespace));
         }
         return new ResponseEntity<>(elements, HttpStatus.OK);
     }
@@ -116,13 +116,9 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiResponses({@ApiResponse(code = 200, message = "The spawner elements in the specified namespace were successfully refreshed."),
                    @ApiResponse(code = 404, message = "Namespace not found"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @XapiRequestMapping(value = "elements/{namespace}", produces = "application/json", method = RequestMethod.PUT)
+    @XapiRequestMapping(value = "elements/{namespace}", produces = "application/json", method = RequestMethod.PUT, restrictTo = Admin)
     @ResponseBody
     public ResponseEntity<Void> refreshNamespacedElements(@PathVariable("namespace") final String namespace) throws InvalidElementIdException {
-        final HttpStatus status = isPermitted();
-        if (status != null) {
-            return new ResponseEntity<>(status);
-        }
         _service.refreshNamespace(namespace);
         if (_log.isInfoEnabled()) {
             _log.info("User {} deleted all of the existing spawner elements in the namespace {}.", getSessionUser().getLogin(), getFormattedNamespace(namespace));
@@ -134,13 +130,9 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiResponses({@ApiResponse(code = 200, message = "The spawner elements in the specified namespace were successfully purged and refreshed."),
                    @ApiResponse(code = 404, message = "Namespace not found"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @XapiRequestMapping(value = "elements/{namespace}", produces = "application/json", method = RequestMethod.POST)
+    @XapiRequestMapping(value = "elements/{namespace}", produces = "application/json", method = RequestMethod.POST, restrictTo = Admin)
     @ResponseBody
     public ResponseEntity<Void> purgeAndRefreshNamespacedElements(@PathVariable("namespace") final String namespace) throws InvalidElementIdException {
-        final HttpStatus status = isPermitted();
-        if (status != null) {
-            return new ResponseEntity<>(status);
-        }
         _service.purgeAndRefreshNamespace(namespace);
         if (_log.isInfoEnabled()) {
             _log.info("User {} deleted all of the existing spawner elements in the namespace {}.", getSessionUser().getLogin(), getFormattedNamespace(namespace));
@@ -152,13 +144,9 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiResponses({@ApiResponse(code = 200, message = "The spawner elements in the specified namespace were successfully deleted."),
                    @ApiResponse(code = 404, message = "Namespace not found"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @XapiRequestMapping(value = "elements/{namespace}", produces = "application/json", method = RequestMethod.DELETE)
+    @XapiRequestMapping(value = "elements/{namespace}", produces = "application/json", method = RequestMethod.DELETE, restrictTo = Admin)
     @ResponseBody
     public ResponseEntity<Void> deleteNamespacedElements(@PathVariable("namespace") final String namespace) {
-        final HttpStatus status = isPermitted();
-        if (status != null) {
-            return new ResponseEntity<>(status);
-        }
         _service.deleteNamespace(namespace);
         if (_log.isInfoEnabled()) {
             _log.info("User {} deleted all of the existing spawner elements in the namespace {}.", getSessionUser().getLogin(), getFormattedNamespace(namespace));
@@ -188,7 +176,7 @@ public class SpawnerApi extends AbstractXapiRestController {
             return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         }
         if (_log.isDebugEnabled()) {
-            _log.debug("Found spawner element with ID " + elementId + " in the " + getFormattedNamespace(namespace) + ".");
+            _log.debug("Found spawner element with ID {} in the namespace {}.", elementId, getFormattedNamespace(namespace));
         }
         return new ResponseEntity<>(element, HttpStatus.OK);
     }
@@ -209,19 +197,15 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 403, message = "Access denied"),
                    @ApiResponse(code = 404, message = "Namespace or element ID not found"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @XapiRequestMapping(value = "element/{namespace}/{elementId}", produces = "text/x-yaml", method = RequestMethod.PUT)
+    @XapiRequestMapping(value = "element/{namespace}/{elementId}", produces = "text/x-yaml", method = RequestMethod.PUT, restrictTo = Admin)
     @ResponseBody
     public ResponseEntity<String> updateNamespacedElement(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId, @RequestBody final String yaml) {
-        final HttpStatus status = isPermitted();
-        if (status != null) {
-            return new ResponseEntity<>(status);
-        }
         final SpawnerElement element = _service.retrieve(namespace, elementId);
         if (element == null) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
         if (_log.isDebugEnabled()) {
-            _log.debug("Found spawner element with ID " + elementId + " in the " + getFormattedNamespace(namespace) + ", deleting.");
+            _log.debug("Found spawner element with ID {} in the namespace {}, updating.", elementId, getFormattedNamespace(namespace));
         }
         element.setYaml(yaml);
         _service.update(element);
@@ -244,19 +228,15 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 403, message = "Access denied"),
                    @ApiResponse(code = 404, message = "Namespace or element ID not found"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @XapiRequestMapping(value = "element/{namespace}/{elementId}", produces = "text/x-yaml", method = RequestMethod.DELETE)
+    @XapiRequestMapping(value = "element/{namespace}/{elementId}", produces = "text/x-yaml", method = RequestMethod.DELETE, restrictTo = Admin)
     @ResponseBody
     public ResponseEntity<Void> deleteNamespacedElement(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId) {
-        final HttpStatus status = isPermitted();
-        if (status != null) {
-            return new ResponseEntity<>(status);
-        }
         final SpawnerElement element = _service.retrieve(elementId);
         if (element == null) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
         if (_log.isDebugEnabled()) {
-            _log.debug("Found spawner element with ID " + elementId + " in the " + getFormattedNamespace(namespace) + ", deleting.");
+            _log.debug("Found spawner element with ID {} in the namespace {}, deleting.", elementId, getFormattedNamespace(namespace));
         }
         _service.delete(element);
         return new ResponseEntity<>(HttpStatus.OK);
@@ -287,7 +267,7 @@ public class SpawnerApi extends AbstractXapiRestController {
         }
         element.setNamespace(namespace);
         if (_log.isDebugEnabled()) {
-            _log.debug("Trying to create new spawner element with ID " + element.getElementId() + " in the " + getFormattedNamespace(namespace) + ".");
+            _log.debug("Trying to create new spawner element with ID {} in the namespace {}.", element.getElementId(), getFormattedNamespace(namespace));
         }
         final SpawnerElement created;
         try {
@@ -319,9 +299,7 @@ public class SpawnerApi extends AbstractXapiRestController {
         if (element == null) {
             return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         }
-        if (_log.isDebugEnabled()) {
-            _log.debug("Found spawner element with ID: " + elementId + ", returning.");
-        }
+        _log.debug("Found spawner element with ID {}, returning.", elementId);
         try {
             return new ResponseEntity<>(_serializer.deserializeYaml(_service.resolve(namespace, elementId)), HttpStatus.OK);
         } catch (InvalidElementIdException e) {
@@ -336,15 +314,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
     @XapiRequestMapping(value = "validate/list", produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.GET)
     public ResponseEntity<Map<String, List<String>>> validateList() {
-        final HttpStatus status = isPermitted("ROLE_USER");
-        if (status != null) {
-            return new ResponseEntity<>(status);
-        }
-
-        if (_log.isDebugEnabled()) {
-            _log.debug("User {} is requesting the validation list", getSessionUser().getUsername());
-        }
-
+        _log.debug("User {} is requesting the validation list", getSessionUser().getUsername());
         return new ResponseEntity<>(_validationService.getValidations(), HttpStatus.OK);
     }
 
@@ -355,15 +325,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
     @XapiRequestMapping(value = "validate/list/{set}", produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.GET)
     public ResponseEntity<List<String>> validateListSet(@ApiParam(value = "The set of validations to retrieve", required = true) @PathVariable("set") final String set) {
-        final HttpStatus status = isPermitted("ROLE_USER");
-        if (status != null) {
-            return new ResponseEntity<>(status);
-        }
-
-        if (_log.isDebugEnabled()) {
-            _log.debug("User {} is requesting the validation list", getSessionUser().getUsername());
-        }
-
+        _log.debug("User {} is requesting the validation list", getSessionUser().getUsername());
         final List<String> validations = new ArrayList<>(_validationService.getValidationSet(set).keySet());
         return new ResponseEntity<>(validations, HttpStatus.OK);
     }
@@ -375,15 +337,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
     @XapiRequestMapping(value = "validate/{validation}", consumes = MediaType.TEXT_PLAIN_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
     public ResponseEntity<Validated> validateValidation(@ApiParam(value = "The validation method to be applied to the input value.", required = true) @PathVariable("validation") final String validation, @RequestBody final String value) throws UnknownValidationSetException {
-        final HttpStatus status = isPermitted("ROLE_USER");
-        if (status != null) {
-            return new ResponseEntity<>(status);
-        }
-
-        if (_log.isDebugEnabled()) {
-            _log.debug("User {} is using the validation {} to validate the value: {}", getSessionUser().getUsername(), validation, value);
-        }
-
+        _log.debug("User {} is using the validation {} to validate the value: {}", getSessionUser().getUsername(), validation, value);
         return new ResponseEntity<>(_validationService.validate(validation, value), HttpStatus.OK);
     }
 
@@ -394,15 +348,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
     @XapiRequestMapping(value = "validate/{set}/{validation}", consumes = MediaType.TEXT_PLAIN_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
     public ResponseEntity<Validated> validateValidation(@ApiParam(value = "The validation set to reference.", required = true) @PathVariable("set") final String set, @ApiParam(value = "The validation method to be applied to the input value.", required = true) @PathVariable("validation") final String validation, @RequestBody final String value) throws UnknownValidationSetException {
-        final HttpStatus status = isPermitted("ROLE_USER");
-        if (status != null) {
-            return new ResponseEntity<>(status);
-        }
-
-        if (_log.isDebugEnabled()) {
-            _log.debug("User {} is using the validation {} to validate the value: {}", getSessionUser().getUsername(), validation, value);
-        }
-
+        _log.debug("User {} is using the validation {} to validate the value: {}", getSessionUser().getUsername(), validation, value);
         return new ResponseEntity<>(_validationService.validate(set, validation, value), HttpStatus.OK);
     }
 
@@ -413,14 +359,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
     @XapiRequestMapping(value = "validate/batch", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
     public ResponseEntity<Map<String, Validated>> validateValidation(@ApiParam("This is a map of element IDs, with each element ID corresponding to a map containing a value property, validation property, and optional set property. Both set and validation can specified with the validation property by using the form \"validation\": \"set:validation\".") @RequestBody final Map<String, Map<String, String>> elements) throws UnknownValidationSetException, InvalidValidationValueException {
-        final HttpStatus status = isPermitted("ROLE_USER");
-        if (status != null) {
-            return new ResponseEntity<>(status);
-        }
-
-        if (_log.isDebugEnabled()) {
-            _log.debug("User {} is using the batch validation method to validate {} elements from IDs: {}", getSessionUser().getUsername(), elements.size(), elements.keySet());
-        }
+        _log.debug("User {} is using the batch validation method to validate {} elements from IDs: {}", getSessionUser().getUsername(), elements.size(), elements.keySet());
 
         final Map<String, Validated> validations = new HashMap<>();
         for (final String id : elements.keySet()) {
