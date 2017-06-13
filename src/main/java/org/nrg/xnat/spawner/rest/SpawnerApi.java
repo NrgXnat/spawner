@@ -186,7 +186,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 403, message = "Access denied"),
                    @ApiResponse(code = 404, message = "Namespace or element ID not found"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @XapiRequestMapping(value = "element/{elementId}", produces = "text/x-yaml", method = RequestMethod.PUT)
+    @XapiRequestMapping(value = "element/{elementId}", produces = "text/x-yaml", method = RequestMethod.PUT, restrictTo = Admin)
     @ResponseBody
     public ResponseEntity<String> updateDefaultElement(@PathVariable("elementId") final String elementId, @RequestBody final String yaml) {
         return updateNamespacedElement(SpawnerElement.DEFAULT_NAMESPACE, elementId, yaml);
@@ -217,7 +217,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 403, message = "Access denied"),
                    @ApiResponse(code = 404, message = "Namespace or element ID not found"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @XapiRequestMapping(value = "element/{elementId}", produces = "text/x-yaml", method = RequestMethod.DELETE)
+    @XapiRequestMapping(value = "element/{elementId}", produces = "text/x-yaml", method = RequestMethod.DELETE, restrictTo = Admin)
     @ResponseBody
     public ResponseEntity<Void> deleteDefaultElement(@PathVariable("elementId") final String elementId) {
         return deleteNamespacedElement(SpawnerElement.DEFAULT_NAMESPACE, elementId);
@@ -247,7 +247,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 400, message = "Bad request, likely an invalid, missing, or duplicated element ID."),
                    @ApiResponse(code = 403, message = "Access denied"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @XapiRequestMapping(value = "element", consumes = {"text/plain", "text/x-yaml"}, produces = "text/x-yaml", method = RequestMethod.POST)
+    @XapiRequestMapping(value = "element", consumes = {"text/plain", "text/x-yaml"}, produces = "text/x-yaml", method = RequestMethod.POST, restrictTo = Admin)
     @ResponseBody
     public ResponseEntity<String> createDefaultElement(@RequestBody final String yaml) throws IOException, InvalidElementIdException, InvalidYamlElementException {
         return createNamespacedElement(SpawnerElement.DEFAULT_NAMESPACE, yaml);
@@ -258,7 +258,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 400, message = "Bad request, likely an invalid, missing, or duplicated element ID."),
                    @ApiResponse(code = 403, message = "Access denied"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @XapiRequestMapping(value = "element/{namespace}", consumes = {"text/plain", "text/x-yaml"}, produces = "text/x-yaml", method = RequestMethod.POST)
+    @XapiRequestMapping(value = "element/{namespace}", consumes = {"text/plain", "text/x-yaml"}, produces = "text/x-yaml", method = RequestMethod.POST, restrictTo = Admin)
     @ResponseBody
     public ResponseEntity<String> createNamespacedElement(@PathVariable("namespace") String namespace, @RequestBody final String yaml) throws IOException, InvalidElementIdException, InvalidYamlElementException {
         final SpawnerElement element = _service.parse(yaml);
