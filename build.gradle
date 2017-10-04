@@ -1,5 +1,3 @@
-import org.gradle.internal.jvm.Jvm
-
 /*
  * spawner: build
  * XNAT http://www.xnat.org
@@ -9,46 +7,45 @@ import org.gradle.internal.jvm.Jvm
  * Released under the Simplified BSD.
  */
 
-def vXnat = '1.7.3'
-def vSpring = '4.2.9.RELEASE'
-def vSpringSecurity = '4.0.4.RELEASE'
-def vPostgreSQL = '9.4.1209.jre7'
-def vSwagger = '2.4.0'
-def vJackson = '2.6.5'
-def vJunit = '4.12'
-def vServletApi = '3.1.0'
-def vH2 = '1.4.191'
+import org.gradle.internal.jvm.Jvm
 
-def vGroovy = '2.4.7'
+buildscript {
+    ext {
+        vXnatDev = "1.7.4"
+    }
+}
 
-group 'org.nrg.xnat'
-version vXnat
+plugins {
+    id "groovy"
+    id "java"
+    id "jacoco"
+    id "maven"
+    id "maven-publish"
+    id "idea"
+    id "eclipse"
+    id "io.spring.dependency-management" version "1.0.3.RELEASE"
+}
 
-apply plugin: 'groovy'
-apply plugin: 'java'
-apply plugin: 'jacoco'
-apply plugin: 'maven'
-apply plugin: 'maven-publish'
-apply plugin: 'idea'
-apply plugin: 'eclipse'
+group "org.nrg.xnat"
+version vXnatDev
 
 repositories {
     mavenLocal()
     maven {
-        url 'https://nrgxnat.jfrog.io/nrgxnat/libs-release'
-        name 'XNAT Release Repository'
+        url "https://nrgxnat.jfrog.io/nrgxnat/libs-release"
+        name "XNAT Release Repository"
     }
     maven {
-        url 'https://nrgxnat.jfrog.io/nrgxnat/libs-snapshot'
-        name 'XNAT Snapshot Repository'
+        url "https://nrgxnat.jfrog.io/nrgxnat/libs-snapshot"
+        name "XNAT Snapshot Repository"
     }
     maven {
-        url 'https://nrgxnat.jfrog.io/nrgxnat/ext-release'
-        name 'XNAT External Release Repository'
+        url "https://nrgxnat.jfrog.io/nrgxnat/ext-release"
+        name "XNAT External Release Repository"
     }
     maven {
-        url 'http://www.dcm4che.org/maven2'
-        name 'dcm4che Maven Repository'
+        url "http://www.dcm4che.org/maven2"
+        name "dcm4che Maven Repository"
     }
     mavenCentral()
     jcenter()
@@ -57,18 +54,51 @@ repositories {
 sourceCompatibility = 1.7
 targetCompatibility = 1.7
 
+dependencyManagement.imports {
+    mavenBom "org.nrg:parent:${vXnatDev}"
+}
+
+dependencies {
+    implementation("org.nrg.xdat:core") {
+        transitive = false
+    }
+
+    implementation("org.nrg:framework") {
+        transitive = false
+    }
+
+    implementation("org.nrg:config") {
+        exclude group: "xml-apis", module: "xml-apis"
+    }
+
+    implementation "org.springframework:spring-webmvc"
+    implementation "org.springframework.security:spring-security-core"
+    implementation "io.springfox:springfox-swagger2"
+    implementation "io.springfox:springfox-swagger-ui"
+    implementation "com.fasterxml.jackson.dataformat:jackson-dataformat-yaml"
+    implementation "org.postgresql:postgresql"
+    implementation "org.codehaus.groovy:groovy-all"
+    implementation "javax.servlet:javax.servlet-api"
+
+    testCompile "org.nrg:test"
+    testCompile "junit:junit"
+    testCompile "org.springframework:spring-test"
+    testCompile "org.hamcrest:hamcrest-library:1.3"
+    testCompile "com.h2database:h2"
+}
+
 def javaVersion = Jvm.current().javaVersion
 if (javaVersion.java8Compatible || javaVersion.java9Compatible) {
     if (hasProperty("rt.17.jar")) {
         // Solution for bootstrap classpath warning and possible issues with compatibility with 1.7 libraries
         // was taken from this post on discuss.gradle.org: http://bit.ly/24xD9j0
-        def rt17jar = getProperty("rt.17.jar")
+        def rt17jar = property("rt.17.jar")
         logger.info "Using ${rt17jar} as the bootstrap class path jar."
         gradle.projectsEvaluated {
-            tasks.withType(JavaCompile) {
-                options.fork = true
-                options.compilerArgs << "-XDignore.symbol.file"
-                options.bootClasspath = rt17jar
+            tasks.withType(JavaCompile) { task ->
+                task.options.fork = true
+                task.options.compilerArgs << "-XDignore.symbol.file"
+                task.options.bootClasspath = rt17jar
             }
         }
     } else {
@@ -87,15 +117,14 @@ if (javaVersion.java8Compatible || javaVersion.java9Compatible) {
 }
 
 jacoco {
-    toolVersion = "0.7.9"
+    toolVersion = dependencyManagement.importedProperties["jacoco.version"]
 }
 
 jacocoTestReport {
-    dependsOn test
     reports {
-        xml.enabled false
-        csv.enabled false
-        html.destination "${buildDir}/jacocoHtml"
+        xml.enabled = false
+        csv.enabled = false
+        html.destination file("${buildDir}/jacocoHtml")
     }
 }
 
@@ -144,6 +173,7 @@ publishing.publications {
         }
     }
 }
+
 publishing.repositories {
     maven {
         credentials {
@@ -160,41 +190,6 @@ publishing.repositories {
     }
 }
 
-def propertyWithDefault(def String property, def Object value) {
-    hasProperty(property) ? getProperty(property) : value
-}
-
-dependencies {
-    compile("org.nrg.xdat:core:${vXnat}") {
-        transitive = false
-    }
-
-    compile("org.nrg:framework:${vXnat}") {
-        transitive = false
-    }
-
-    compile("org.nrg:config:${vXnat}") {
-        exclude group: "xml-apis", module: "xml-apis"
-    }
-
-    compile "org.postgresql:postgresql:${vPostgreSQL}"
-
-    compile "org.springframework:spring-webmvc:${vSpring}"
-    compile "org.springframework.security:spring-security-core:${vSpringSecurity}"
-
-    compile "io.springfox:springfox-swagger2:${vSwagger}"
-    compile "io.springfox:springfox-swagger-ui:${vSwagger}"
-
-    compile "com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:${vJackson}"
-
-    compile "org.codehaus.groovy:groovy-all:${vGroovy}"
-
-    compile "javax.servlet:javax.servlet-api:${vServletApi}"
-
-    testCompile "org.nrg:test:${vXnat}"
-    testCompile "junit:junit:${vJunit}"
-    testCompile "org.springframework:spring-test:${vSpring}"
-    testCompile "org.hamcrest:hamcrest-library:1.3"
-    testCompile "com.h2database:h2:${vH2}"
-
+def propertyWithDefault(String name, Object value) {
+    hasProperty(name) ? property(name) : value
 }
