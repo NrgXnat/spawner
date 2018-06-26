@@ -17,19 +17,23 @@ import org.nrg.xdat.security.services.UserManagementServiceI;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import reactor.bus.EventBus;
+
+import javax.sql.DataSource;
 
 // This is strictly to let IDEA's Spring context mapping work properly. Don't load this for ANYTHING!
 @Configuration
 @Import(NrgPrefsConfiguration.class)
 public class DependenciesConfig {
+    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     @Bean
-    public UserManagementServiceI userManagementService() {
-        return new XDATUserMgmtServiceImpl();
+    public UserManagementServiceI userManagementService(final DataSource dataSource) {
+        return new XDATUserMgmtServiceImpl(new NamedParameterJdbcTemplate(dataSource));
     }
 
     @Bean
-    public RoleHolder roleHolder() {
+    public RoleHolder roleHolder() throws IllegalAccessException, InstantiationException, ClassNotFoundException {
         return new RoleHolder();
     }
 
