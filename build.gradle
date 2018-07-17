@@ -37,7 +37,7 @@ buildscript {
         classpath "gradle.plugin.com.github.zhurlik:gradle-swagger-plugin:0.2"
         classpath "io.swagger:swagger-core:1.5.+"
         classpath "com.github.kongchen:swagger-maven-plugin:3.1.+"
-        classpath "org.nrg.xnat:xnat-data-models:1.7.5-SNAPSHOT"
+        classpath "org.nrg.xnat:xnat-data-models:1.7.5-RC1-SNAPSHOT"
     }
 }
 
@@ -51,6 +51,8 @@ plugins {
     id "idea"
     id "eclipse"
     id "io.spring.dependency-management" version "1.0.3.RELEASE"
+    id "io.franzbecker.gradle-lombok" version "1.14"
+
 }
 
 group "org.nrg.xnat"
@@ -110,10 +112,10 @@ dependencies {
     testCompile "org.nrg:test"
     testCompile "junit:junit"
     testCompile "org.springframework:spring-test"
-    testCompile "org.hamcrest:hamcrest-library:1.3"
+    testCompile "org.hamcrest:hamcrest-library"
     testCompile "com.h2database:h2"
 
-    javadocCoverage "com.manoelcampos:javadoc-coverage:1.1.0"
+    javadocCoverage "com.manoelcampos:javadoc-coverage"
 }
 
 def javaVersion = Jvm.current().javaVersion
@@ -157,6 +159,12 @@ jacocoTestReport {
     }
 }
 
+
+lombok {
+    version = dependencyManagement.importedProperties["lombok.version"]
+    sha256 = ""
+}
+
 task swagger(type: SwaggerTask, dependsOn: classes) {
     classesDirs = [
             file("${buildDir}/classes/java/main")
@@ -194,6 +202,7 @@ task swagger(type: SwaggerTask, dependsOn: classes) {
 task javadocCoverageReport(type: Javadoc, dependsOn: javadoc) {
     source = sourceSets.main.allJava
     destinationDir = reporting.file("javadoc")
+    classpath = configurations.compileClasspath
     options.docletpath = configurations.javadocCoverage.files.asType(List)
     options.doclet = "com.manoelcampos.javadoc.coverage.CoverageDoclet"
 }

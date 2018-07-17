@@ -112,7 +112,7 @@ public class SpawnerApi extends AbstractXapiRestController {
         return new ResponseEntity<>(elements, HttpStatus.OK);
     }
 
-    @ApiOperation(value = "Refreshes the spawner elements in the specified namespace from the corresponding element definition file.", notes = "The refresh spawner namespace updates all of the spawner elements in the specified element definition file of the XNAT system. This will not delete or update any elements that are not specified in the element definition file", response = Void.class)
+    @ApiOperation(value = "Refreshes the spawner elements in the specified namespace from the corresponding element definition file.", notes = "The refresh spawner namespace updates all of the spawner elements in the specified element definition file of the XNAT system. This will not delete or update any elements that are not specified in the element definition file")
     @ApiResponses({@ApiResponse(code = 200, message = "The spawner elements in the specified namespace were successfully refreshed."),
                    @ApiResponse(code = 404, message = "Namespace not found"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
@@ -126,7 +126,7 @@ public class SpawnerApi extends AbstractXapiRestController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
-    @ApiOperation(value = "Purges the existing spawner elements in the specified namespace and refreshes the elements from the corresponding element definition file.", notes = "The refresh spawner namespace updates all of the spawner elements in the specified element definition file of the XNAT system. Any elements that are not specified in the element definition file will be purged from the system.", response = Void.class)
+    @ApiOperation(value = "Purges the existing spawner elements in the specified namespace and refreshes the elements from the corresponding element definition file.", notes = "The refresh spawner namespace updates all of the spawner elements in the specified element definition file of the XNAT system. Any elements that are not specified in the element definition file will be purged from the system.")
     @ApiResponses({@ApiResponse(code = 200, message = "The spawner elements in the specified namespace were successfully purged and refreshed."),
                    @ApiResponse(code = 404, message = "Namespace not found"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
@@ -140,7 +140,7 @@ public class SpawnerApi extends AbstractXapiRestController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
-    @ApiOperation(value = "Deletes all spawner elements in the specified namespace.", notes = "The delete spawner namespace deletes all of the spawner elements in the specified namespace of the XNAT system.", response = Void.class)
+    @ApiOperation(value = "Deletes all spawner elements in the specified namespace.", notes = "The delete spawner namespace deletes all of the spawner elements in the specified namespace of the XNAT system.")
     @ApiResponses({@ApiResponse(code = 200, message = "The spawner elements in the specified namespace were successfully deleted."),
                    @ApiResponse(code = 404, message = "Namespace not found"),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
@@ -212,7 +212,7 @@ public class SpawnerApi extends AbstractXapiRestController {
         return new ResponseEntity<>(yaml, HttpStatus.OK);
     }
 
-    @ApiOperation(value = "Deletes the specified spawner element.", notes = "Deletes the spawner element in the default namespace.", response = Void.class)
+    @ApiOperation(value = "Deletes the specified spawner element.", notes = "Deletes the spawner element in the default namespace.")
     @ApiResponses({@ApiResponse(code = 200, message = "The specified element was successfully deleted."),
                    @ApiResponse(code = 403, message = "Access denied"),
                    @ApiResponse(code = 404, message = "Namespace or element ID not found"),
@@ -223,7 +223,7 @@ public class SpawnerApi extends AbstractXapiRestController {
         return deleteNamespacedElement(SpawnerElement.DEFAULT_NAMESPACE, elementId);
     }
 
-    @ApiOperation(value = "Deletes the specified spawner element.", notes = "Deletes the spawner element in the specified namespace.", response = Void.class)
+    @ApiOperation(value = "Deletes the specified spawner element.", notes = "Deletes the spawner element in the specified namespace.")
     @ApiResponses({@ApiResponse(code = 200, message = "The specified element was successfully deleted."),
                    @ApiResponse(code = 403, message = "Access denied"),
                    @ApiResponse(code = 404, message = "Namespace or element ID not found"),
@@ -347,7 +347,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 404, message = "The specified validation method was not found."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
     @XapiRequestMapping(value = "validate/{set}/{validation}", consumes = MediaType.TEXT_PLAIN_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
-    public ResponseEntity<Validated> validateValidation(@ApiParam(value = "The validation set to reference.", required = true) @PathVariable("set") final String set, @ApiParam(value = "The validation method to be applied to the input value.", required = true) @PathVariable("validation") final String validation, @RequestBody final String value) throws UnknownValidationSetException {
+    public ResponseEntity<Validated> validateSetValidation(@ApiParam(value = "The validation set to reference.", required = true) @PathVariable("set") final String set, @ApiParam(value = "The validation method to be applied to the input value.", required = true) @PathVariable("validation") final String validation, @RequestBody final String value) throws UnknownValidationSetException {
         _log.debug("User {} is using the validation {} to validate the value: {}", getSessionUser().getUsername(), validation, value);
         return new ResponseEntity<>(_validationService.validate(set, validation, value), HttpStatus.OK);
     }
@@ -358,7 +358,7 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 404, message = "The specified validation method was not found."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
     @XapiRequestMapping(value = "validate/batch", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE, method = RequestMethod.POST)
-    public ResponseEntity<Map<String, Validated>> validateValidation(@ApiParam("This is a map of element IDs, with each element ID corresponding to a map containing a value property, validation property, and optional set property. Both set and validation can specified with the validation property by using the form \"validation\": \"set:validation\".") @RequestBody final Map<String, Map<String, String>> elements) throws UnknownValidationSetException, InvalidValidationValueException {
+    public ResponseEntity<Map<String, Validated>> validateBatch(@ApiParam("This is a map of element IDs, with each element ID corresponding to a map containing a value property, validation property, and optional set property. Both set and validation can specified with the validation property by using the form \"validation\": \"set:validation\".") @RequestBody final Map<String, Map<String, String>> elements) throws UnknownValidationSetException, InvalidValidationValueException {
         _log.debug("User {} is using the batch validation method to validate {} elements from IDs: {}", getSessionUser().getUsername(), elements.size(), elements.keySet());
 
         final Map<String, Validated> validations = new HashMap<>();

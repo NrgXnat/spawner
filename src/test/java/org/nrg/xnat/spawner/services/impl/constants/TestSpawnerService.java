@@ -9,13 +9,12 @@
 
 package org.nrg.xnat.spawner.services.impl.constants;
 
-import org.nrg.framework.exceptions.NotFoundException;
 import org.nrg.framework.utilities.TreeNode;
+import org.nrg.xnat.spawner.components.SpawnerWorker;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
 import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
 import org.nrg.xnat.spawner.services.SpawnerService;
-import org.nrg.xnat.spawner.components.SpawnerWorker;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -43,7 +42,7 @@ public class TestSpawnerService implements SpawnerService {
      * @param namespace The namespace to be refreshed.
      */
     @Override
-    public void refreshNamespace(final String namespace) throws InvalidElementIdException {
+    public void refreshNamespace(final String namespace) {
 
     }
 
@@ -56,7 +55,7 @@ public class TestSpawnerService implements SpawnerService {
      * @param namespace The namespace to be purged and refreshed.
      */
     @Override
-    public void purgeAndRefreshNamespace(final String namespace) throws InvalidElementIdException {
+    public void purgeAndRefreshNamespace(final String namespace) {
 
     }
 
@@ -249,7 +248,7 @@ public class TestSpawnerService implements SpawnerService {
     }
 
     @Override
-    public SpawnerElement get(final long id) throws NotFoundException {
+    public SpawnerElement get(final long id) {
         return null;
     }
 
@@ -286,6 +285,31 @@ public class TestSpawnerService implements SpawnerService {
     @Override
     public long getCountWithDisabled() {
         return 0;
+    }
+
+    @Override
+    public boolean exists(final String property, final Object value) {
+        return false;
+    }
+
+    @Override
+    public boolean exists(final String property1, final Object value1, final String property2, final Object value2) {
+        return false;
+    }
+
+    @Override
+    public boolean exists(final String property1, final Object value1, final String property2, final Object value2, final String property3, final Object value3) {
+        return false;
+    }
+
+    @Override
+    public boolean exists(final String property1, final Object value1, final String property2, final Object value2, final String property3, final Object value3, final String property4, final Object value4) {
+        return false;
+    }
+
+    @Override
+    public boolean exists(final Map<String, Object> parameters) {
+        return false;
     }
 
     @Override
