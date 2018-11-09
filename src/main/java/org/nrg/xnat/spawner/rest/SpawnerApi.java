@@ -321,7 +321,7 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiResponses({@ApiResponse(code = 200, message = "The specified namespace was successfully located and resolved."),
             @ApiResponse(code = 204, message = "Namespace doesn't exist or has no content."),
             @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @XapiRequestMapping(value = "resolve-xml/{namespace}", produces = "text/xml", method = RequestMethod.GET)
+    @XapiRequestMapping(value = "xml/{namespace}", produces = "text/xml", method = RequestMethod.GET)
     @ResponseBody
     public ResponseEntity<String> resolveNamespaceXml(@PathVariable("namespace") String namespace) throws CircularReferenceException, IOException {
 
@@ -373,7 +373,7 @@ public class SpawnerApi extends AbstractXapiRestController {
     @ApiResponses({@ApiResponse(code = 200, message = "The specified element was successfully located and resolved."),
             @ApiResponse(code = 204, message = "Namespace or element ID doesn't exist or has no content."),
             @ApiResponse(code = 500, message = "An unexpected error occurred.")})
-    @XapiRequestMapping(value = "resolve-xml/{namespace}/{elementId}", produces = "text/xml", method = RequestMethod.GET)
+    @XapiRequestMapping(value = "xml/{namespace}/{elementId}", produces = "text/xml", method = RequestMethod.GET)
     @ResponseBody
     public ResponseEntity<String> resolveNamespacedElementXml(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId) throws CircularReferenceException, IOException {
 
@@ -394,14 +394,11 @@ public class SpawnerApi extends AbstractXapiRestController {
             XmlMapper xmlMapper = new XmlMapper();
 
             String xml = xmlMapper.writer().withRootName("xml").writeValueAsString(yamlJSON);
-            //String jsonClean = StringEscapeUtils.escapeHtml4(yamlJSON.toString());
 
             String resolvedXml = "";
             resolvedXml += XML_HEADER;
             resolvedXml += "<spawner>\n";
             resolvedXml += xml;
-            //resolvedXml += ("<yaml>\n" + StringEscapeUtils.escapeHtml4(elementYaml) + "\n</yaml>\n");
-            //resolvedXml += ("<json>\n" + yamlJSON.toString() + "\n</json>\n");
             resolvedXml += "\n</spawner>";
 
             return new ResponseEntity<>(resolvedXml, HttpStatus.OK);
