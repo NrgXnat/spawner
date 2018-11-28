@@ -23,7 +23,7 @@ plugins {
 }
 
 group "org.nrg.xnat"
-version "1.7.5"
+version "1.7.6-SNAPSHOT"
 
 repositories {
     mavenLocal()
