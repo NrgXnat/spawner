@@ -17,8 +17,8 @@ plugins {
     id "maven-publish"
     id "idea"
     id "eclipse"
-    id "io.spring.dependency-management" version "1.0.6.RELEASE"
-    id "io.franzbecker.gradle-lombok" version "1.14"
+    id "io.spring.dependency-management" version "1.0.8.RELEASE"
+    id "io.franzbecker.gradle-lombok" version "3.1.0"
 
 }
 
@@ -91,18 +91,24 @@ dependencies {
     javadocCoverage "com.manoelcampos:javadoc-coverage"
 }
 
-def javaVersion = Jvm.current().javaVersion
-if (javaVersion.java8Compatible || javaVersion.java9Compatible) {
+def javaVersion = JavaVersion.current()
+if (javaVersion.java8Compatible || javaVersion.java9Compatible || javaVersion.java10Compatible) {
+    allprojects {
+        tasks.withType(Javadoc) {
+            options.addStringOption("Xdoclint:none", "-quiet")
+        }
+    }
+
     if (hasProperty("rt.17.jar")) {
         // Solution for bootstrap classpath warning and possible issues with compatibility with 1.7 libraries
         // was taken from this post on discuss.gradle.org: http://bit.ly/24xD9j0
-        def rt17jar = property("rt.17.jar")
+        def rt17jar = property "rt.17.jar"
         logger.info "Using ${rt17jar} as the bootstrap class path jar."
         gradle.projectsEvaluated {
-            tasks.withType(JavaCompile) { task ->
-                task.options.fork = true
-                task.options.compilerArgs << "-XDignore.symbol.file"
-                task.options.bootClasspath = rt17jar as String
+            tasks.withType(JavaCompile) {
+                options.fork = true
+                options.compilerArgs << "-XDignore.symbol.file"
+                options.bootstrapClasspath = files(rt17jar as String)
             }
         }
     } else {
