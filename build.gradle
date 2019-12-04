@@ -1,7 +1,7 @@
 /*
  * spawner: build
  * XNAT http://www.xnat.org
- * Copyright (c) 2018, Washington University School of Medicine
+ * Copyright (c) 2019, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
@@ -23,7 +23,7 @@ plugins {
 }
 
 group "org.nrg.xnat"
-version "1.7.6-SNAPSHOT"
+version "1.7.6"
 
 repositories {
     mavenLocal()
@@ -178,7 +178,7 @@ publishing.publications {
             root.appendNode('name', 'XNAT Spawner API')
             root.appendNode('description', '')
             root.appendNode('url', 'https://bitbucket.org/xnatdev/spawner')
-            root.appendNode('inceptionYear', '2016')
+            root.appendNode('inceptionYear', '2019')
 
             def scm = root.appendNode('scm')
             scm.appendNode('url', 'https://bitbucket.org/xnatdev/spawner')
