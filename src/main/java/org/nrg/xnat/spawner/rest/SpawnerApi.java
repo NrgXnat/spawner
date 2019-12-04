@@ -9,9 +9,18 @@
 
 package org.nrg.xnat.spawner.rest;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeType;
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import com.fasterxml.jackson.dataformat.xml.XmlMapper;
+import com.fasterxml.jackson.core.*;
+import com.fasterxml.jackson.dataformat.yaml.YAMLParser;
 import io.swagger.annotations.*;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.text.StringEscapeUtils;
+import org.apache.commons.lang3.builder.ReflectionToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.hibernate.exception.ConstraintViolationException;
 import org.nrg.framework.annotations.XapiRestController;
 import org.nrg.framework.services.SerializerService;
@@ -32,6 +41,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -302,6 +312,107 @@ public class SpawnerApi extends AbstractXapiRestController {
         _log.debug("Found spawner element with ID {}, returning.", elementId);
         try {
             return new ResponseEntity<>(_serializer.deserializeYaml(_service.resolve(namespace, elementId)), HttpStatus.OK);
+        } catch (InvalidElementIdException e) {
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+        }
+    }
+
+    // sorry this helper method is cluttering up the API class
+    private String createSpawnerXml(String namespace, String elementId) throws InvalidElementIdException, CircularReferenceException, IOException {
+
+        // ObjectMapper mapper = new ObjectMapper(new YAMLFactory());
+        String resolvedYaml = _service.resolve(namespace, elementId);
+        JsonNode yamlJSON = _serializer.deserializeYaml(resolvedYaml);
+
+        XmlMapper xmlMapper = new XmlMapper();
+
+        String elementsXml = xmlMapper.writer().withRootName("elements").writeValueAsString(yamlJSON);
+
+        String resolvedXml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+        resolvedXml += "<spawner>\n";
+        // leave a spot for more child elements of the root <spawner> element
+        // maybe...
+        //<spawner>
+        //    <access>
+        //        <allow>
+        //            <!-- allow roles -->
+        //            <role>Administrator</role>
+        //            <role>DataManager</role>
+        //            <!-- allow groups -->
+        //            <group>Bogus_Project_owners</group>
+        //            <group>Legit_Project_owners</group>
+        //        </allow>
+        //        <deny>
+        //            <!-- deny roles -->
+        //            <role>Anonymous</role>
+        //            <!-- deny users -->
+        //            <user>guest</user>
+        //            <user>bob</user>
+        //            <user>fred</user>
+        //            <user>george</user>
+        //        </deny>
+        //    </access>
+        //    <elements>
+        //        <!-- spawner elements -->
+        //    </elements>
+        //</spawner>
+        resolvedXml += elementsXml + "\n";
+        resolvedXml += "</spawner>";
+
+        return resolvedXml;
+
+    }
+
+    @ApiOperation(value = "Resolves the 'root' element in the specified spawner namespace as XML.", notes = "This method retrieves elements from the specified spawner namespace and renders an XML representation of a fully resolved YAML document that describes a complete interface.", response = String.class)
+    @ApiResponses({@ApiResponse(code = 200, message = "The specified namespace was successfully located and resolved."),
+            @ApiResponse(code = 204, message = "Namespace doesn't exist or has no content."),
+            @ApiResponse(code = 500, message = "An unexpected error occurred.")})
+    @XapiRequestMapping(value = "xml/{namespace}", produces = "text/xml", method = RequestMethod.GET)
+    @ResponseBody
+    public ResponseEntity<String> resolveNamespaceXml(@PathVariable("namespace") String namespace) throws CircularReferenceException, IOException {
+
+        // look for an element named 'root' as the main entry point
+        String rootElement = "root";
+        SpawnerElement element = _service.retrieve(namespace, rootElement);
+
+        if (element == null) {
+            // if there's not a 'root' element found, look for an element that matches the file name.
+            rootElement = StringUtils.substringAfterLast(namespace, ":");
+            element = _service.retrieve(namespace, rootElement);
+            // give up if an entry element is not found
+            if (element == null) {
+                return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+            }
+        }
+
+        _log.debug("Found spawner namespace {}, returning.", element);
+
+        try {
+            return new ResponseEntity<>(createSpawnerXml(namespace, rootElement), HttpStatus.OK);
+        } catch (InvalidElementIdException e) {
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+        }
+    }
+
+    @ApiOperation(value = "Resolves the specified spawner element from the specified namespace as XML.", notes = "This method retrieves the spawner element with the indicated ID from the specified namespace, then resolves all of the referenced child elements as well, and renders an XML representation of a fully resolved YAML document that describes a complete interface.", response = String.class)
+    @ApiResponses({@ApiResponse(code = 200, message = "The specified element was successfully located and resolved."),
+            @ApiResponse(code = 204, message = "Namespace or element ID doesn't exist or has no content."),
+            @ApiResponse(code = 500, message = "An unexpected error occurred.")})
+    @XapiRequestMapping(value = "xml/{namespace}/{elementId}", produces = "text/xml", method = RequestMethod.GET)
+    @ResponseBody
+    public ResponseEntity<String> resolveNamespacedElementXml(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId) throws CircularReferenceException, IOException {
+
+        final SpawnerElement element = _service.retrieve(namespace, elementId);
+
+        if (element == null) {
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+        }
+
+        _log.debug("Found spawner element with ID {}, returning.", elementId);
+
+        try {
+            return new ResponseEntity<>(createSpawnerXml(namespace, elementId), HttpStatus.OK);
+
         } catch (InvalidElementIdException e) {
             return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         }
