@@ -1,7 +1,7 @@
 /*
  * spawner: build
- * XNAT http://www.xnat.org
- * Copyright (c) 2019, Washington University School of Medicine
+ * XNAT https://www.xnat.org
+ * Copyright (c) 2020, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
@@ -13,38 +13,25 @@ plugins {
     id "groovy"
     id "java"
     id "jacoco"
-    id "maven"
     id "maven-publish"
     id "idea"
     id "eclipse"
-    id "io.spring.dependency-management" version "1.0.8.RELEASE"
-    id "io.franzbecker.gradle-lombok" version "3.1.0"
+    id "io.spring.dependency-management" version "1.0.9.RELEASE"
+    id "io.franzbecker.gradle-lombok" version "3.2.0"
 
 }
 
 group "org.nrg.xnat"
-version "1.7.6"
+version "1.7.7-SNAPSHOT"
 
 repositories {
     mavenLocal()
-    maven {
-        url "https://www.dcm4che.org/maven2/"
-        name "dcm4che Maven Repository"
-    }
-    maven {
-        url "http://maven.imagej.net/content/groups/public"
-        name "ImageJ Maven Repository"
-    }
+    maven { url "https://www.dcm4che.org/maven2/" }
+    maven { url "https://maven.imagej.net/content/groups/public" }
     jcenter()
     mavenCentral()
-    maven {
-        url "https://nrgxnat.jfrog.io/nrgxnat/libs-release"
-        name "XNAT Release Repository"
-    }
-    maven {
-        url "https://nrgxnat.jfrog.io/nrgxnat/libs-snapshot"
-        name "XNAT Snapshot Repository"
-    }
+    maven { url "https://nrgxnat.jfrog.io/nrgxnat/libs-release" }
+    maven { url "https://nrgxnat.jfrog.io/nrgxnat/libs-snapshot" }
 }
 
 sourceCompatibility = 1.7
@@ -82,11 +69,11 @@ dependencies {
     implementation "org.codehaus.groovy:groovy-all"
     implementation "javax.servlet:javax.servlet-api"
 
-    testCompile "org.nrg:test"
-    testCompile "junit:junit"
-    testCompile "org.springframework:spring-test"
-    testCompile "org.hamcrest:hamcrest-library"
-    testCompile "com.h2database:h2"
+    testImplementation "org.nrg:test"
+    testImplementation "junit:junit"
+    testImplementation "org.springframework:spring-test"
+    testImplementation "org.hamcrest:hamcrest-library"
+    testImplementation "com.h2database:h2"
 
     javadocCoverage "com.manoelcampos:javadoc-coverage"
 }
@@ -178,7 +165,7 @@ publishing.publications {
             root.appendNode('name', 'XNAT Spawner API')
             root.appendNode('description', '')
             root.appendNode('url', 'https://bitbucket.org/xnatdev/spawner')
-            root.appendNode('inceptionYear', '2019')
+            root.appendNode('inceptionYear', '2018')
 
             def scm = root.appendNode('scm')
             scm.appendNode('url', 'https://bitbucket.org/xnatdev/spawner')
@@ -187,7 +174,7 @@ publishing.publications {
 
             def license = root.appendNode('licenses').appendNode('license')
             license.appendNode('name', 'Simplified BSD 2-Clause License')
-            license.appendNode('url', 'http://xnat.org/about/license.php')
+            license.appendNode('url', 'https://xnat.org/about/license.php')
             license.appendNode('distribution', 'repo')
 
             def developers = root.appendNode('developers')
