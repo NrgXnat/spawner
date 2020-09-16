@@ -9,11 +9,10 @@
 
 package org.nrg.xnat.spawner.validation;
 
+import lombok.extern.slf4j.Slf4j;
 import org.nrg.framework.exceptions.NrgServiceError;
 import org.nrg.framework.exceptions.NrgServiceRuntimeException;
 import org.nrg.xnat.spawner.exceptions.UnknownValidationSetException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -23,20 +22,21 @@ import java.util.List;
 import java.util.Map;
 
 @Service
+@Slf4j
 public class SpawnerValidationService {
     public static final String STANDARD_SET = "standard";
 
     /**
      * Creates the Spawner validation service with the list of validators.
      *
-     * @param validators    The list of validators to reference.
+     * @param validators The list of validators to reference.
      */
     @Autowired
     public SpawnerValidationService(final List<Validator> validators) {
         for (final Validator validator : validators) {
             final Validation validation = validator.getClass().getAnnotation(Validation.class);
-            final String set = validation.set();
-            final String id = validation.id();
+            final String     set        = validation.set();
+            final String     id         = validation.id();
 
             final Map<String, Validator> validatorSet;
             if (!_validations.containsKey(set)) {
@@ -48,7 +48,7 @@ public class SpawnerValidationService {
 
             if (validatorSet.containsKey(id)) {
                 if (validatorSet.get(id).getClass().equals(validator.getClass())) {
-                    _log.warn("Found duplicate instances of a validator with the ID " + id + ". These are the same class, so execution can proceed, but you may have an issue with duplicate instantiations of this validator.");
+                    log.warn("Found duplicate instances of a validator with the ID " + id + ". These are the same class, so execution can proceed, but you may have an issue with duplicate instantiations of this validator.");
                 } else {
                     throw new NrgServiceRuntimeException(NrgServiceError.ConfigurationError, "Found duplicate instances of a validator with the ID " + id + " with different classes: " + validator.getClass() + " and " + validatorSet.get(id).getClass());
                 }
@@ -74,7 +74,7 @@ public class SpawnerValidationService {
     /**
      * Gets the indicated validation set.
      *
-     * @param set   The ID of the validator set.
+     * @param set The ID of the validator set.
      *
      * @return The indicated validation set.
      */
@@ -126,8 +126,6 @@ public class SpawnerValidationService {
         final Validator validator = validatorSet.get(id);
         return validator.validate(value);
     }
-
-    private static final Logger _log = LoggerFactory.getLogger(SpawnerValidationService.class);
 
     private final Map<String, Map<String, Validator>> _validations = new HashMap<>();
 }

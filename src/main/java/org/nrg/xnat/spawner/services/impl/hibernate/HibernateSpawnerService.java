@@ -9,13 +9,14 @@
 
 package org.nrg.xnat.spawner.services.impl.hibernate;
 
-import com.google.common.base.Joiner;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.nrg.framework.exceptions.NrgServiceError;
 import org.nrg.framework.exceptions.NrgServiceRuntimeException;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntityService;
 import org.nrg.framework.utilities.NameUtils;
 import org.nrg.framework.utilities.TreeNode;
+import org.nrg.xnat.spawner.components.SpawnerWorker;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
 import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
@@ -23,9 +24,6 @@ import org.nrg.xnat.spawner.preferences.SpawnerPreferences;
 import org.nrg.xnat.spawner.repositories.SpawnerElementRepository;
 import org.nrg.xnat.spawner.services.SpawnerResourceLocator;
 import org.nrg.xnat.spawner.services.SpawnerService;
-import org.nrg.xnat.spawner.components.SpawnerWorker;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.BeanInitializationException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,6 +43,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 
 @Service
+@Slf4j
 public class HibernateSpawnerService extends AbstractHibernateEntityService<SpawnerElement, SpawnerElementRepository> implements SpawnerService {
     @Autowired
     public HibernateSpawnerService(final SpawnerWorker worker, final SpawnerPreferences preferences, final List<SpawnerResourceLocator> resourceLocators, final ApplicationContext context) {
@@ -59,7 +58,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
      */
     @Transactional
     @Override
-    public SpawnerElement newEntity(Object... parameters) {
+    public SpawnerElement newEntity(final Object... parameters) {
         // If there are two parameters, they're using the constructor with a YAML string as the second parameter.
         if (parameters.length == 2) {
             if (parameters[0] instanceof String && parameters[1] instanceof String) {
@@ -76,7 +75,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
      */
     @Transactional
     @Override
-    public void update(SpawnerElement entity) {
+    public void update(final SpawnerElement entity) {
         _worker.validateElement(entity.getElementId(), entity.getYaml());
         super.update(entity);
     }
@@ -89,23 +88,20 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
             // something that works properly when you have proxyTargetClass = true.
             final SpawnerService service = _context.getBean(SpawnerService.class);
 
-            final boolean purgeAndRefreshOnStartup = _preferences.getPurgeAndRefreshOnStartup();
-            if (purgeAndRefreshOnStartup) {
-                _log.debug("Spawner preferences indicates spawner namespaces should be purged and reloaded.");
+            if (_preferences.getPurgeAndRefreshOnStartup()) {
+                log.debug("Spawner preferences indicates spawner namespaces should be purged and reloaded.");
                 for (final String namespace : service.getNamespaces()) {
-                    _log.debug("Purging namespace {}", namespace);
+                    log.debug("Purging namespace {}", namespace);
                     service.deleteNamespace(namespace);
                 }
             }
 
             final List<SpawnerElement> elements = getSpawnerElementDefinitions();
-            if (elements.size() > 0) {
-                _log.debug("Preparing to process {} spawner element definitions to look for new spawner elements.", elements.size());
+            if (!elements.isEmpty()) {
+                log.debug("Preparing to process {} spawner element definitions to look for new spawner elements.", elements.size());
                 for (final SpawnerElement element : elements) {
                     if (!service.getNamespacedElementIds(element.getNamespace()).contains(element.getElementId())) {
-                        if (_log.isDebugEnabled()) {
-                            _log.debug("Creating a new spawner element with element ID " + element.getElementId());
-                        }
+                        log.debug("Creating a new spawner element with element ID {}", element.getElementId());
                         service.create(element);
                     }
                 }
@@ -122,9 +118,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     @Override
     public List<String> getNamespaces() {
         final List<String> namespaces = getDao().getNamespaces();
-        if (_log.isDebugEnabled()) {
-            _log.debug("Fetching available namespaces for the system, found " + namespaces.size() + " total.");
-        }
+        log.debug("Fetching available namespaces for the system, found {} total.", namespaces.size());
         return namespaces;
     }
 
@@ -183,9 +177,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     @Override
     public List<String> getNamespacedElementIds(final String namespace) {
         final List<String> elements = getDao().getNamespaceElementIds(namespace);
-        if (_log.isDebugEnabled()) {
-            _log.debug("Fetching available spawner element IDs for " + (StringUtils.isBlank(namespace) ? "the default namespace" : "namespace " + namespace), ", found " + elements.size() + " total.");
-        }
+        log.debug("Fetching available spawner element IDs for {}, found {} total.", StringUtils.isBlank(namespace) ? "the default namespace" : "namespace " + namespace, elements.size());
         return elements;
     }
 
@@ -205,9 +197,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     @Override
     public List<SpawnerElement> getNamespacedElements(final String namespace) {
         final List<SpawnerElement> elements = getDao().getNamespaceElements(namespace);
-        if (_log.isDebugEnabled()) {
-            _log.debug("Fetching available spawner element IDs for " + (StringUtils.isBlank(namespace) ? "the default namespace" : "namespace " + namespace), ", found " + elements.size() + " total.");
-        }
+        log.debug("Fetching available spawner element IDs for {}, found {} total.", StringUtils.isBlank(namespace) ? "the default namespace" : "namespace " + namespace, elements.size());
         return elements;
     }
 
@@ -226,9 +216,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     @Transactional
     @Override
     public SpawnerElement retrieve(final String namespace, final String elementId) {
-        if (_log.isDebugEnabled()) {
-            _log.debug("Retrieving " + getFormattedElementId(namespace, elementId));
-        }
+        log.debug("Retrieving {}", getFormattedElementId(namespace, elementId));
         return getDao().getElement(namespace, elementId);
     }
 
@@ -247,17 +235,13 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     @Transactional
     @Override
     public String resolve(final String namespace, final String elementId) throws CircularReferenceException, InvalidElementIdException {
-        if (_log.isDebugEnabled()) {
-            _log.debug("Fetching " + getFormattedElementId(namespace, elementId));
-        }
+        log.debug("Fetching {}", getFormattedElementId(namespace, elementId));
         final SpawnerElement root = retrieve(namespace, elementId);
         if (root == null) {
             return null;
         }
         final TreeNode<SpawnerElement> tree = _worker.resolve(root);
-        if (_log.isDebugEnabled()) {
-            _log.debug("Found a total of " + tree.size() + " elements referenced from " + getFormattedElementId(namespace, elementId));
-        }
+        log.debug("Found a total of {} elements referenced from {}", tree.size(), getFormattedElementId(namespace, elementId));
         return _worker.compose(tree);
     }
 
@@ -286,8 +270,8 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     }
 
     private List<SpawnerElement> getSpawnerElementDefinitions(final String namespace) throws InvalidElementIdException {
-        final List<SpawnerElement> elements = new ArrayList<>();
-        final String definitionResourceName = getResourceNameFromNamespace(namespace);
+        final List<SpawnerElement> elements               = new ArrayList<>();
+        final String               definitionResourceName = getResourceNameFromNamespace(namespace);
         try {
             for (final SpawnerResourceLocator locator : _resourceLocators) {
                 for (final Resource resource : locator.getResources()) {
@@ -304,10 +288,10 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     }
 
     private List<SpawnerElement> importElementsFromResource(final Resource resource) throws IOException, InvalidElementIdException {
-        final String namespace = getNamespaceFromResourceName(getResourcePath(resource));
-        final List<SpawnerElement> elements = new ArrayList<>();
+        final String               namespace = getNamespaceFromResourceName(getResourcePath(resource));
+        final List<SpawnerElement> elements  = new ArrayList<>();
         try (final InputStream input = resource.getInputStream(); final BufferedReader reader = new BufferedReader(new InputStreamReader(input))) {
-            String line;
+            String        line;
             StringBuilder incoming = new StringBuilder();
             while ((line = reader.readLine()) != null) {
                 final Matcher newElement = REGEX_NEW_ELEMENT.matcher(line);
@@ -319,9 +303,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
                 } else {
                     final Matcher comment = REGEX_COMMENT.matcher(line);
                     if (comment.matches()) {
-                        if (_log.isDebugEnabled()) {
-                            _log.debug("Ignoring line from incoming YAML because it's a comment: " + line);
-                        }
+                        log.debug("Ignoring line from incoming YAML because it's a comment: {}", line);
                     } else {
                         incoming.append(line).append(System.lineSeparator());
                     }
@@ -339,7 +321,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
             try {
                 return resource.getURI().toString();
             } catch (IOException e) {
-                _log.warn("Got an error trying to get the URI of a UrlResource, using toString: " + resource.toString());
+                log.warn("Got an error trying to get the URI of a UrlResource, using toString: {}", resource.toString());
                 return resource.toString();
             }
         }
@@ -353,18 +335,18 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
             try {
                 return resource.getURI().toString();
             } catch (IOException e) {
-                _log.warn("Got an error trying to get the URI of an InputStreamResource, using toString: " + resource.toString());
+                log.warn("Got an error trying to get the URI of an InputStreamResource, using toString: {}", resource.toString());
                 return resource.toString();
             }
         }
-        _log.info("No standard way to return a path from a resource of type " + resource.getClass() + ", using toString: " + resource.toString());
+        log.info("No standard way to return a path from a resource of type {}, using toString: {}", resource.getClass(), resource.toString());
         return resource.toString();
     }
 
     private void addParsedElement(final Resource resource, final String namespace, final List<SpawnerElement> elements, final StringBuilder incoming) throws InvalidElementIdException, IOException {
         final SpawnerElement element = parse(incoming.toString());
         if (StringUtils.isBlank(element.getElementId())) {
-            _log.warn("Ignoring possibly valid YAML in the resource located at " + resource.getURI() + ": no element ID was specified before encountering indented text:" + System.lineSeparator() + element.getYaml());
+            log.warn("Ignoring possibly valid YAML in the resource located at {}: no element ID was specified before encountering indented text:{}{}", resource.getURI(), System.lineSeparator(), element.getYaml());
         } else {
             element.setNamespace(namespace);
             elements.add(element);
@@ -382,10 +364,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
      */
     private String getNamespaceFromResourceName(final String resource) {
         final Matcher matcher = REGEX_RESOURCE_NAMESPACE.matcher(resource);
-        if (matcher.find()) {
-            return Joiner.on(":").join(NameUtils.convertResourceNamesToBeanIds(Arrays.asList(matcher.group("nselement").split("[/.]"))));
-        }
-        return null;
+        return matcher.find() ? StringUtils.join(NameUtils.convertResourceNamesToBeanIds(Arrays.asList(matcher.group("nselement").split("[/.]"))), ":") : null;
     }
 
     /**
@@ -398,20 +377,15 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
      * @return The resource name converted from the namespace.
      */
     private String getResourceNameFromNamespace(final String namespace) {
-        return Joiner.on("/").join(NameUtils.convertBeanIdsToResourceNames(Arrays.asList(namespace.split(":")))) + "-elements.yaml";
+        return StringUtils.join(NameUtils.convertBeanIdsToResourceNames(Arrays.asList(namespace.split(":"))), "/") + "-elements.yaml";
     }
 
     private String getFormattedElementId(final String namespace, final String elementId) {
         return (StringUtils.isBlank(namespace) ? SpawnerElement.DEFAULT_NAMESPACE : namespace + " namespace") + " element " + elementId;
     }
 
-    private static final Logger _log = LoggerFactory.getLogger(HibernateSpawnerService.class);
-
-    private final SpawnerWorker _worker;
-
-    private final SpawnerPreferences _preferences;
-
+    private final SpawnerWorker                _worker;
+    private final SpawnerPreferences           _preferences;
     private final List<SpawnerResourceLocator> _resourceLocators;
-
-    private final ApplicationContext _context;
+    private final ApplicationContext           _context;
 }

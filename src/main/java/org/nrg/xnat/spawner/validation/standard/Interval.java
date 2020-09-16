@@ -39,7 +39,6 @@ public class Interval implements Validator {
                 interval.getHours() == 0 &&
                 interval.getMinutes() == 0 &&
                 interval.getSeconds() == 0) {
-
                 final String normalized = value.toLowerCase().trim();
                 final Matcher matcher = PATTERN_ZERO_INTERVAL.matcher(normalized);
                 if (matcher.matches()) {

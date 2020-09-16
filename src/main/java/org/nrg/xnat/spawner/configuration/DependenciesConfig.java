@@ -9,7 +9,11 @@
 
 package org.nrg.xnat.spawner.configuration;
 
+import org.nrg.framework.configuration.ConfigPaths;
+import org.nrg.framework.configuration.SerializerConfig;
 import org.nrg.framework.services.NrgEventService;
+import org.nrg.framework.test.OrmTestConfiguration;
+import org.nrg.framework.utilities.OrderedProperties;
 import org.nrg.prefs.configuration.NrgPrefsConfiguration;
 import org.nrg.xdat.security.XDATUserMgmtServiceImpl;
 import org.nrg.xdat.security.services.RoleHolder;
@@ -24,9 +28,18 @@ import javax.sql.DataSource;
 
 // This is strictly to let IDEA's Spring context mapping work properly. Don't load this for ANYTHING!
 @Configuration
-@Import(NrgPrefsConfiguration.class)
+@Import({NrgPrefsConfiguration.class, SerializerConfig.class, OrmTestConfiguration.class})
 public class DependenciesConfig {
-    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
+    @Bean
+    public ConfigPaths getConfigPaths() {
+        return new ConfigPaths();
+    }
+
+    @Bean
+    public OrderedProperties getOrderedProperties() {
+        return new OrderedProperties();
+    }
+    
     @Bean
     public UserManagementServiceI userManagementService(final DataSource dataSource) {
         return new XDATUserMgmtServiceImpl(new NamedParameterJdbcTemplate(dataSource));

@@ -7,8 +7,6 @@
  * Released under the Simplified BSD.
  */
 
-import org.gradle.internal.jvm.Jvm
-
 plugins {
     id "groovy"
     id "java"
@@ -17,7 +15,7 @@ plugins {
     id "idea"
     id "eclipse"
     id "io.spring.dependency-management" version "1.0.9.RELEASE"
-    id "io.franzbecker.gradle-lombok" version "3.2.0"
+    id "io.franzbecker.gradle-lombok" version "4.0.0"
 
 }
 
@@ -72,6 +70,7 @@ dependencies {
     testImplementation "org.nrg:test"
     testImplementation "junit:junit"
     testImplementation "org.springframework:spring-test"
+    testImplementation "org.assertj:assertj-core"
     testImplementation "org.hamcrest:hamcrest-library"
     testImplementation "com.h2database:h2"
 
@@ -106,10 +105,12 @@ task javadocCoverageReport(type: Javadoc, dependsOn: javadoc) {
 
 
 task sourceJar(type: Jar, dependsOn: classes) {
+    classifier "sources"
     from sourceSets.main.allSource
 }
 
 task javadocJar(type: Jar, dependsOn: javadoc) {
+    classifier "javadoc"
     from javadoc.destinationDir
 }
 
@@ -117,36 +118,33 @@ publishing.publications {
     mavenJava(MavenPublication) {
         from components.java
 
-        artifact sourceJar {
-            classifier "sources"
-        }
-
-        artifact javadocJar {
-            classifier "javadoc"
+        artifacts {
+            sourceJar
+            javadocJar
         }
 
         pom.withXml {
             def root = asNode()
-            root.appendNode('name', 'XNAT Spawner API')
-            root.appendNode('description', '')
-            root.appendNode('url', 'https://bitbucket.org/xnatdev/spawner')
-            root.appendNode('inceptionYear', '2018')
+            root.appendNode("name", "XNAT Spawner API")
+            root.appendNode("description", "")
+            root.appendNode("url", "https://bitbucket.org/xnatdev/spawner")
+            root.appendNode("inceptionYear", "2018")
 
-            def scm = root.appendNode('scm')
-            scm.appendNode('url', 'https://bitbucket.org/xnatdev/spawner')
-            scm.appendNode('connection', 'scm:https://bitbucket.org/xnatdev/spawner.git')
-            scm.appendNode('developerConnection', 'scm:git://bitbucket.org/xnatdev/spawner.git')
+            def scm = root.appendNode("scm")
+            scm.appendNode("url", "https://bitbucket.org/xnatdev/spawner")
+            scm.appendNode("connection", "scm:https://bitbucket.org/xnatdev/spawner.git")
+            scm.appendNode("developerConnection", "scm:git://bitbucket.org/xnatdev/spawner.git")
 
-            def license = root.appendNode('licenses').appendNode('license')
-            license.appendNode('name', 'Simplified BSD 2-Clause License')
-            license.appendNode('url', 'https://xnat.org/about/license.php')
-            license.appendNode('distribution', 'repo')
+            def license = root.appendNode("licenses").appendNode("license")
+            license.appendNode("name", "Simplified BSD 2-Clause License")
+            license.appendNode("url", "https://xnat.org/about/license.php")
+            license.appendNode("distribution", "repo")
 
-            def developers = root.appendNode('developers')
-            def rherrick = developers.appendNode('developer')
-            rherrick.appendNode('id', 'rherrick')
-            rherrick.appendNode('name', 'Rick Herrick')
-            rherrick.appendNode('email', 'jrherrick@wustl.edu')
+            def developers = root.appendNode("developers")
+            def rherrick = developers.appendNode("developer")
+            rherrick.appendNode("id", "rherrick")
+            rherrick.appendNode("name", "Rick Herrick")
+            rherrick.appendNode("email", "jrherrick@wustl.edu")
         }
     }
 }
@@ -156,14 +154,10 @@ publishing.repositories {
         credentials {
             // These properties must be set in the ~/.gradle/gradle.properties file or passed on the Gradle command
             // line in the form -PrepoUsername=foo -PrepoPassword=bar.
-            username propertyWithDefault('repoUsername', 'username')
-            password propertyWithDefault('repoPassword', 'password')
+            username propertyWithDefault("repoUsername", "username")
+            password propertyWithDefault("repoPassword", "password")
         }
-        if (project.version.endsWith('-SNAPSHOT')) {
-            url "https://nrgxnat.jfrog.io/nrgxnat/libs-snapshot-local"
-        } else {
-            url "https://nrgxnat.jfrog.io/nrgxnat/libs-release-local"
-        }
+        url "https://nrgxnat.jfrog.io/nrgxnat/libs-${project.version.endsWith("-SNAPSHOT") ? "snapshot" : "release"}-local"
     }
 }
 

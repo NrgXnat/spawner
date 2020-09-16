@@ -13,7 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
 @ResponseStatus(value = HttpStatus.NO_CONTENT, reason = "An element ID that doesn't exist was requested.")
-public class InvalidElementIdException extends Exception {
+public class InvalidElementIdException extends RuntimeException {
     public InvalidElementIdException(final String namespace, final String invalidElementId) {
         super("An element ID that doesn't exist was requested: " + namespace + "/" + invalidElementId);
         _namespace = namespace;
