@@ -32,7 +32,6 @@ import org.springframework.core.io.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.annotation.PostConstruct;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -56,6 +55,41 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     /**
      * {@inheritDoc}
      */
+    @Override
+    public void initialize(final boolean forcePurge) throws BeansException {
+        try {
+            // This is slightly insane: because I'm in the service, I'm inside @Transactional, so I have to get the
+            // service through the application context so that I can get one that's properly proxied. This might be
+            // something that works properly when you have proxyTargetClass = true.
+            final SpawnerService service = _context.getBean(SpawnerService.class);
+
+            if (forcePurge || _preferences.getPurgeAndRefreshOnStartup()) {
+                if (forcePurge) {
+                    log.debug("Called with parameter indicating spawner namespaces should be purged and reloaded.");
+                } else {
+                    log.debug("Spawner preferences indicates spawner namespaces should be purged and reloaded.");
+                }
+                service.getNamespaces().forEach(service::deleteNamespace);
+            }
+
+            final List<SpawnerElement> elements = getSpawnerElementDefinitions();
+            if (!elements.isEmpty()) {
+                log.debug("Preparing to process {} spawner element definitions to look for new spawner elements.", elements.size());
+                elements.stream().filter(element -> !service.getNamespacedElementIds(element.getNamespace()).contains(element.getElementId())).forEach(service::create);
+                for (final SpawnerElement element : elements) {
+                    if (!service.getNamespacedElementIds(element.getNamespace()).contains(element.getElementId())) {
+                        service.create(element);
+                    }
+                }
+            }
+        } catch (InvalidElementIdException e) {
+            throw new BeanInitializationException("An error occurred loading the spawner element definitions.", e);
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     @Transactional
     @Override
     public SpawnerElement newEntity(final Object... parameters) {
@@ -70,6 +104,12 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
         return super.newEntity(parameters);
     }
 
+    @Override
+    public SpawnerElement create(final SpawnerElement element) {
+        log.debug("Creating a new spawner element with element ID {}", element.getElementId());
+        return super.create(element);
+    }
+
     /**
      * {@inheritDoc}
      */
@@ -78,37 +118,6 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     public void update(final SpawnerElement entity) {
         _worker.validateElement(entity.getElementId(), entity.getYaml());
         super.update(entity);
-    }
-
-    @PostConstruct
-    public void initialize() throws BeansException {
-        try {
-            // This is slightly insane: because I'm in the service, I'm inside @Transactional, so I have to get the
-            // service through the application context so that I can get one that's properly proxied. This might be
-            // something that works properly when you have proxyTargetClass = true.
-            final SpawnerService service = _context.getBean(SpawnerService.class);
-
-            if (_preferences.getPurgeAndRefreshOnStartup()) {
-                log.debug("Spawner preferences indicates spawner namespaces should be purged and reloaded.");
-                for (final String namespace : service.getNamespaces()) {
-                    log.debug("Purging namespace {}", namespace);
-                    service.deleteNamespace(namespace);
-                }
-            }
-
-            final List<SpawnerElement> elements = getSpawnerElementDefinitions();
-            if (!elements.isEmpty()) {
-                log.debug("Preparing to process {} spawner element definitions to look for new spawner elements.", elements.size());
-                for (final SpawnerElement element : elements) {
-                    if (!service.getNamespacedElementIds(element.getNamespace()).contains(element.getElementId())) {
-                        log.debug("Creating a new spawner element with element ID {}", element.getElementId());
-                        service.create(element);
-                    }
-                }
-            }
-        } catch (InvalidElementIdException e) {
-            throw new BeanInitializationException("An error occurred loading the spawner element definitions.", e);
-        }
     }
 
     /**
@@ -155,10 +164,8 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     @Transactional
     @Override
     public void deleteNamespace(final String namespace) {
-        final List<SpawnerElement> elements = getDao().getNamespaceElements(namespace);
-        for (final SpawnerElement element : elements) {
-            delete(element);
-        }
+        log.debug("Purging namespace {}", namespace);
+        getDao().getNamespaceElements(namespace).forEach(this::delete);
     }
 
     /**
@@ -265,7 +272,6 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
         } catch (IOException e) {
             throw new RuntimeException("An error occurred trying to locate XNAT spawner element definitions.", e);
         }
-
         return elements;
     }
 

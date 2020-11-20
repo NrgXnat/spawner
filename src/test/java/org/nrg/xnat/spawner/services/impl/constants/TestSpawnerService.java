@@ -9,18 +9,22 @@
 
 package org.nrg.xnat.spawner.services.impl.constants;
 
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.RandomUtils;
 import org.nrg.framework.ajax.hibernate.HibernatePaginatedRequest;
+import org.nrg.framework.exceptions.NrgServiceRuntimeException;
 import org.nrg.framework.utilities.TreeNode;
 import org.nrg.xnat.spawner.components.SpawnerWorker;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
 import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
 import org.nrg.xnat.spawner.services.SpawnerService;
+import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +33,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Service
+@Slf4j
 public class TestSpawnerService implements SpawnerService {
     public static final String SIMPLE_YAML_RESOLVED    = "This isn't really YAML, just a string with references:\n" +
                                                          " * This is from SIMPLE_YAML_ONE\n" +
@@ -49,6 +54,11 @@ public class TestSpawnerService implements SpawnerService {
     }
 
     @Override
+    public void initialize(final boolean forcePurge) throws BeansException {
+        log.debug("Initializing the service if required... forcePurge set to {}", forcePurge);
+    }
+
+    @Override
     public List<String> getNamespaces() {
         return Collections.singletonList(SpawnerElement.DEFAULT_NAMESPACE);
     }
@@ -63,7 +73,7 @@ public class TestSpawnerService implements SpawnerService {
      */
     @Override
     public void refreshNamespace(final String namespace) {
-
+        log.debug("Refreshing the namespace {}", namespace);
     }
 
     /**
@@ -76,7 +86,7 @@ public class TestSpawnerService implements SpawnerService {
      */
     @Override
     public void purgeAndRefreshNamespace(final String namespace) {
-
+        log.debug("Purging and refreshing the namespace {}", namespace);
     }
 
     /**
@@ -86,14 +96,12 @@ public class TestSpawnerService implements SpawnerService {
      */
     @Override
     public void deleteNamespace(final String namespace) {
-
+        log.debug("Deleting the namespace {}", namespace);
     }
 
     @Override
     public List<String> getDefaultElementIds() {
-        final ArrayList<String> elementIds = new ArrayList<>(CONSTANT_ELEMENTS.keySet());
-        Collections.sort(elementIds);
-        return elementIds;
+        return CONSTANT_ELEMENT_IDS;
     }
 
     @Override
@@ -103,9 +111,7 @@ public class TestSpawnerService implements SpawnerService {
 
     @Override
     public List<SpawnerElement> getDefaultElements() {
-        final ArrayList<SpawnerElement> elements = new ArrayList<>(CONSTANT_ELEMENTS.values());
-        Collections.sort(elements);
-        return elements;
+        return CONSTANT_ELEMENTS;
     }
 
     @Override
@@ -115,7 +121,7 @@ public class TestSpawnerService implements SpawnerService {
 
     @Override
     public SpawnerElement retrieve(final String elementId) {
-        return CONSTANT_ELEMENTS.get(elementId);
+        return CONSTANT_ELEMENT_MAP.get(elementId);
     }
 
     @Override
@@ -145,17 +151,29 @@ public class TestSpawnerService implements SpawnerService {
 
     @Override
     public SpawnerElement newEntity(final Object... parameters) {
-        return null;
+        switch (parameters.length) {
+            case 0:
+                return new SpawnerElement();
+            case 2:
+                return new SpawnerElement((String) parameters[0], (String) parameters[1]);
+            case 3:
+                return new SpawnerElement((String) parameters[0], (String) parameters[1], (String) parameters[2]);
+            default:
+                throw new NrgServiceRuntimeException("Invalid parameters for creating new Spawner element: " + Arrays.stream(parameters).map(parameter -> parameter.getClass().getName()).collect(Collectors.joining(", ")));
+        }
     }
 
     @Override
     public SpawnerElement create(final SpawnerElement entity) {
-        return null;
+        entity.setId(RandomUtils.nextLong());
+        return entity;
     }
 
     @Override
     public SpawnerElement create(final Object... parameters) {
-        return null;
+        final SpawnerElement element = newEntity(parameters);
+        element.setId(RandomUtils.nextLong());
+        return element;
     }
 
     @Override
@@ -342,7 +360,7 @@ public class TestSpawnerService implements SpawnerService {
     private static final String                      SITE_ADMIN_SITE_LANDING    = "landingPage:\n" + "    label: Landing Page\n" + "    type: site.path\n" + "    description: The page to display when the user logs in.\n" + "    value: /screens/QuickSearch.vm\n" + "    placeholder: Enter the default landing page...\n" + "    overrides:\n" + "        target: homePage\n" + "        type: checkbox\n" + "        position: right\n" + "        description: Use this as my home page.\n" + "        hideTarget: false\n" + "    validation:\n" + "        required: true\n";
     private static final String                      SITE_ADMIN_SITE_HOME       = "homePage:\n" + "    label: Home Page\n" + "    type: site.path\n" + "    description: The page to display when the user clicks the home link.\n" + "    value: /screens/AdminUsers.vm\n" + "    placeholder: Enter the default home page...\n" + "    validation:\n" + "        required: true\n";
     private static final String                      SITE_ADMIN_SITE_INFO       = "siteInfo:\n" + "    label: Site Information\n" + "    type: panel\n" + "    controls:\n" + "       ${siteId}\n" + "       ${siteUrl}\n" + "       ${siteDescription}\n" + "       ${landingPage}\n" + "       ${homePage}\n";
-    private static final Map<String, SpawnerElement> CONSTANT_ELEMENTS          = Stream.of(new SpawnerElement(SIMPLE_ID_ROOT, SIMPLE_YAML_ROOT),
+    private static final Map<String, SpawnerElement> CONSTANT_ELEMENT_MAP       = Stream.of(new SpawnerElement(SIMPLE_ID_ROOT, SIMPLE_YAML_ROOT),
                                                                                             new SpawnerElement(SIMPLE_ID_ONE, SIMPLE_YAML_ONE),
                                                                                             new SpawnerElement(SIMPLE_ID_TWO, SIMPLE_YAML_TWO),
                                                                                             new SpawnerElement(SIMPLE_ID_THREE, SIMPLE_YAML_THREE),
@@ -365,6 +383,8 @@ public class TestSpawnerService implements SpawnerService {
                                                                                             new SpawnerElement(SITE_ADMIN_ID_SITE_LANDING, SITE_ADMIN_SITE_LANDING),
                                                                                             new SpawnerElement(SITE_ADMIN_ID_SITE_HOME, SITE_ADMIN_SITE_HOME),
                                                                                             new SpawnerElement(SITE_ADMIN_ID_SITE_INFO, SITE_ADMIN_SITE_INFO)).collect(Collectors.toMap(SpawnerElement::getElementId, Function.identity()));
+    private static final List<String>                CONSTANT_ELEMENT_IDS       = CONSTANT_ELEMENT_MAP.keySet().stream().sorted().collect(Collectors.toList());
+    private static final List<SpawnerElement>        CONSTANT_ELEMENTS          = CONSTANT_ELEMENT_MAP.values().stream().sorted().collect(Collectors.toList());
 
     private final SpawnerWorker _worker;
 }

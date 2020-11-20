@@ -16,6 +16,7 @@ import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import io.swagger.annotations.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
@@ -27,6 +28,7 @@ import org.nrg.xapi.exceptions.NotFoundException;
 import org.nrg.xapi.exceptions.ResourceAlreadyExistsException;
 import org.nrg.xapi.rest.AbstractXapiRestController;
 import org.nrg.xapi.rest.XapiRequestMapping;
+import org.nrg.xdat.security.helpers.AccessLevel;
 import org.nrg.xdat.security.services.RoleHolder;
 import org.nrg.xdat.security.services.UserManagementServiceI;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
@@ -58,6 +60,14 @@ public class SpawnerApi extends AbstractXapiRestController {
         _service = service;
         _serializer = serializer;
         _validationService = validationService;
+    }
+
+    @ApiOperation(value = "Re-initializes the system's spawner elements.")
+    @ApiResponses({@ApiResponse(code = 200, message = "Spawner elements successfully re-initialized."),
+                   @ApiResponse(code = 500, message = "An unexpected or unknown error occurred")})
+    @XapiRequestMapping(value = "initialize", consumes = MediaType.APPLICATION_JSON_VALUE, restrictTo = AccessLevel.Admin, method = RequestMethod.POST)
+    public void initialize(@ApiParam(value = "Whether the service should be purged regardless of the purgeAndRefreshOnStartup preference setting. If not specified, this defaults to true.") @RequestBody(required = false) final Boolean forcePurge) {
+        _service.initialize(BooleanUtils.toBooleanDefaultIfNull(forcePurge, true));
     }
 
     @ApiOperation(value = "Get list of available element namespaces in the system.", notes = "The spawner element namespaces provide organizational separation of spawner elements. This call returns a list of the namespaces in the XNAT system.", response = String.class, responseContainer = "List")

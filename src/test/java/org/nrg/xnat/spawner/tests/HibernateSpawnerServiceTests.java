@@ -11,6 +11,7 @@ package org.nrg.xnat.spawner.tests;
 
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.nrg.xnat.spawner.configuration.HibernateSpawnerServiceTestConfiguration;
@@ -41,6 +42,11 @@ public class HibernateSpawnerServiceTests {
     @Autowired
     public void setSpawnerPreferences(final SpawnerPreferences preferences) {
         _preferences = preferences;
+    }
+
+    @Before
+    public void initialize() {
+        _service.initialize();
     }
 
     @Test
