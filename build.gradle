@@ -183,50 +183,52 @@ jar {
     }
 }
 
-publishing.publications {
-    mavenJava(MavenPublication) {
-        from components.java
-
-        artifacts {
-            sourceJar
-            javadocJar
-        }
-
-        pom.withXml {
-            def root = asNode()
-            root.appendNode("name", "XNAT Spawner API")
-            root.appendNode("description", project.description)
-            root.appendNode("url", "https://bitbucket.org/xnatdev/spawner")
-            root.appendNode("inceptionYear", "2018")
-
-            def scm = root.appendNode("scm")
-            scm.appendNode("url", "https://bitbucket.org/xnatdev/spawner")
-            scm.appendNode("connection", "scm:https://bitbucket.org/xnatdev/spawner.git")
-            scm.appendNode("developerConnection", "scm:git://bitbucket.org/xnatdev/spawner.git")
-
-            def license = root.appendNode("licenses").appendNode("license")
-            license.appendNode("name", "Simplified BSD 2-Clause License")
-            license.appendNode("url", "https://xnat.org/about/license.php")
-            license.appendNode("distribution", "repo")
-
-            def developers = root.appendNode("developers")
-            def rherrick = developers.appendNode("developer")
-            rherrick.appendNode("id", "rherrick")
-            rherrick.appendNode("name", "Rick Herrick")
-            rherrick.appendNode("email", "jrherrick@wustl.edu")
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+    
+            artifacts {
+                artifact sourceJar
+                artifact javadocJar
+            }
+    
+            pom.withXml {
+                def root = asNode()
+                root.appendNode("name", "XNAT Spawner API")
+                root.appendNode("description", project.description)
+                root.appendNode("url", "https://bitbucket.org/xnatdev/spawner")
+                root.appendNode("inceptionYear", "2018")
+    
+                def scm = root.appendNode("scm")
+                scm.appendNode("url", "https://bitbucket.org/xnatdev/spawner")
+                scm.appendNode("connection", "scm:https://bitbucket.org/xnatdev/spawner.git")
+                scm.appendNode("developerConnection", "scm:git://bitbucket.org/xnatdev/spawner.git")
+    
+                def license = root.appendNode("licenses").appendNode("license")
+                license.appendNode("name", "Simplified BSD 2-Clause License")
+                license.appendNode("url", "https://xnat.org/about/license.php")
+                license.appendNode("distribution", "repo")
+    
+                def developers = root.appendNode("developers")
+                def rherrick = developers.appendNode("developer")
+                rherrick.appendNode("id", "rherrick")
+                rherrick.appendNode("name", "Rick Herrick")
+                rherrick.appendNode("email", "jrherrick@wustl.edu")
+            }
         }
     }
-}
-
-publishing.repositories {
-    maven {
-        credentials {
-            // These properties must be set in the ~/.gradle/gradle.properties file or passed on the Gradle command
-            // line in the form -PrepoUsername=foo -PrepoPassword=bar.
-            username propertyWithDefault("repoUsername", "username")
-            password propertyWithDefault("repoPassword", "password")
+    
+    repositories {
+        maven {
+            credentials {
+                // These properties must be set in the ~/.gradle/gradle.properties file or passed on the Gradle command
+                // line in the form -PrepoUsername=foo -PrepoPassword=bar.
+                username propertyWithDefault("repoUsername", "username")
+                password propertyWithDefault("repoPassword", "password")
+            }
+            url "https://nrgxnat.jfrog.io/nrgxnat/libs-${project.version.endsWith("-SNAPSHOT") ? "snapshot" : "release"}-local"
         }
-        url "https://nrgxnat.jfrog.io/nrgxnat/libs-${project.version.endsWith("-SNAPSHOT") ? "snapshot" : "release"}-local"
     }
 }
 

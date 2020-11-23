@@ -21,18 +21,14 @@ import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
 import org.nrg.xnat.spawner.preferences.SpawnerPreferences;
 import org.nrg.xnat.spawner.services.SpawnerService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
 import java.util.List;
 
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = HibernateSpawnerServiceTestConfiguration.class)
-@Rollback
-@Transactional
 public class HibernateSpawnerServiceTests {
     @Autowired
     public void setSpawnerService(final SpawnerService service) {

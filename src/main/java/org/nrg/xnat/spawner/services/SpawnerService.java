@@ -15,6 +15,7 @@ import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
 import org.nrg.xnat.spawner.preferences.SpawnerPreferences;
 import org.springframework.beans.BeansException;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.util.List;
@@ -37,6 +38,7 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
      *
      * @throws BeansException When an error occurs initializing the spawner entities.
      */
+    @Transactional
     default void initialize() throws BeansException {
         initialize(false);
     }

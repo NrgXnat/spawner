@@ -27,7 +27,6 @@ import org.nrg.xnat.spawner.services.SpawnerService;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.BeanInitializationException;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationContext;
 import org.springframework.core.io.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,14 +41,14 @@ import java.util.List;
 import java.util.regex.Matcher;
 
 @Service
+@Transactional
 @Slf4j
 public class HibernateSpawnerService extends AbstractHibernateEntityService<SpawnerElement, SpawnerElementRepository> implements SpawnerService {
     @Autowired
-    public HibernateSpawnerService(final SpawnerWorker worker, final SpawnerPreferences preferences, final List<SpawnerResourceLocator> resourceLocators, final ApplicationContext context) {
+    public HibernateSpawnerService(final SpawnerWorker worker, final SpawnerPreferences preferences, final List<SpawnerResourceLocator> resourceLocators) {
         _worker = worker.spawnerService(this);
         _preferences = preferences;
         _resourceLocators = resourceLocators;
-        _context = context;
     }
 
     /**
@@ -58,27 +57,22 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     @Override
     public void initialize(final boolean forcePurge) throws BeansException {
         try {
-            // This is slightly insane: because I'm in the service, I'm inside @Transactional, so I have to get the
-            // service through the application context so that I can get one that's properly proxied. This might be
-            // something that works properly when you have proxyTargetClass = true.
-            final SpawnerService service = _context.getBean(SpawnerService.class);
-
             if (forcePurge || _preferences.getPurgeAndRefreshOnStartup()) {
                 if (forcePurge) {
                     log.debug("Called with parameter indicating spawner namespaces should be purged and reloaded.");
                 } else {
                     log.debug("Spawner preferences indicates spawner namespaces should be purged and reloaded.");
                 }
-                service.getNamespaces().forEach(service::deleteNamespace);
+                getNamespaces().forEach(this::deleteNamespace);
             }
 
             final List<SpawnerElement> elements = getSpawnerElementDefinitions();
             if (!elements.isEmpty()) {
                 log.debug("Preparing to process {} spawner element definitions to look for new spawner elements.", elements.size());
-                elements.stream().filter(element -> !service.getNamespacedElementIds(element.getNamespace()).contains(element.getElementId())).forEach(service::create);
+                elements.stream().filter(element -> !getNamespacedElementIds(element.getNamespace()).contains(element.getElementId())).forEach(this::create);
                 for (final SpawnerElement element : elements) {
-                    if (!service.getNamespacedElementIds(element.getNamespace()).contains(element.getElementId())) {
-                        service.create(element);
+                    if (!getNamespacedElementIds(element.getNamespace()).contains(element.getElementId())) {
+                        create(element);
                     }
                 }
             }
@@ -90,7 +84,6 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     /**
      * {@inheritDoc}
      */
-    @Transactional
     @Override
     public SpawnerElement newEntity(final Object... parameters) {
         // If there are two parameters, they're using the constructor with a YAML string as the second parameter.
@@ -113,7 +106,6 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     /**
      * {@inheritDoc}
      */
-    @Transactional
     @Override
     public void update(final SpawnerElement entity) {
         _worker.validateElement(entity.getElementId(), entity.getYaml());
@@ -123,7 +115,6 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     /**
      * {@inheritDoc}
      */
-    @Transactional
     @Override
     public List<String> getNamespaces() {
         final List<String> namespaces = getDao().getNamespaces();
@@ -134,7 +125,6 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     /**
      * {@inheritDoc}
      */
-    @Transactional
     @Override
     public void refreshNamespace(final String namespace) throws InvalidElementIdException {
         final List<SpawnerElement> definitions = getSpawnerElementDefinitions(namespace);
@@ -151,7 +141,6 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     /**
      * {@inheritDoc}
      */
-    @Transactional
     @Override
     public void purgeAndRefreshNamespace(final String namespace) throws InvalidElementIdException {
         deleteNamespace(namespace);
@@ -161,7 +150,6 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     /**
      * {@inheritDoc}
      */
-    @Transactional
     @Override
     public void deleteNamespace(final String namespace) {
         log.debug("Purging namespace {}", namespace);
@@ -171,7 +159,6 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     /**
      * {@inheritDoc}
      */
-    @Transactional
     @Override
     public List<String> getDefaultElementIds() {
         return getNamespacedElementIds(SpawnerElement.DEFAULT_NAMESPACE);
@@ -180,7 +167,6 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     /**
      * {@inheritDoc}
      */
-    @Transactional
     @Override
     public List<String> getNamespacedElementIds(final String namespace) {
         final List<String> elements = getDao().getNamespaceElementIds(namespace);
@@ -191,7 +177,6 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     /**
      * {@inheritDoc}
      */
-    @Transactional
     @Override
     public List<SpawnerElement> getDefaultElements() {
         return getNamespacedElements(SpawnerElement.DEFAULT_NAMESPACE);
@@ -200,7 +185,6 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     /**
      * {@inheritDoc}
      */
-    @Transactional
     @Override
     public List<SpawnerElement> getNamespacedElements(final String namespace) {
         final List<SpawnerElement> elements = getDao().getNamespaceElements(namespace);
@@ -211,7 +195,6 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     /**
      * {@inheritDoc}
      */
-    @Transactional
     @Override
     public SpawnerElement retrieve(final String elementId) {
         return retrieve(SpawnerElement.DEFAULT_NAMESPACE, elementId);
@@ -220,7 +203,6 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     /**
      * {@inheritDoc}
      */
-    @Transactional
     @Override
     public SpawnerElement retrieve(final String namespace, final String elementId) {
         log.debug("Retrieving {}", getFormattedElementId(namespace, elementId));
@@ -230,7 +212,6 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     /**
      * {@inheritDoc}
      */
-    @Transactional
     @Override
     public String resolve(final String elementId) throws InvalidElementIdException, CircularReferenceException {
         return resolve(SpawnerElement.DEFAULT_NAMESPACE, elementId);
@@ -239,7 +220,6 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     /**
      * {@inheritDoc}
      */
-    @Transactional
     @Override
     public String resolve(final String namespace, final String elementId) throws CircularReferenceException, InvalidElementIdException {
         log.debug("Fetching {}", getFormattedElementId(namespace, elementId));
@@ -255,7 +235,6 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     /**
      * {@inheritDoc}
      */
-    @Transactional
     @Override
     public SpawnerElement parse(final String yaml) throws InvalidElementIdException, IOException {
         return _worker.parse(yaml);
@@ -393,5 +372,4 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     private final SpawnerWorker                _worker;
     private final SpawnerPreferences           _preferences;
     private final List<SpawnerResourceLocator> _resourceLocators;
-    private final ApplicationContext           _context;
 }
