@@ -13,7 +13,6 @@ import org.nrg.framework.utilities.AbstractXnatResourceLocator;
 
 import java.util.List;
 
-@SuppressWarnings("unused")
 public class SpawnerResourceLocator extends AbstractXnatResourceLocator {
     public SpawnerResourceLocator() {
         super(SpawnerService.DEFAULT_SPAWNER_LOCATOR_PATTERN);

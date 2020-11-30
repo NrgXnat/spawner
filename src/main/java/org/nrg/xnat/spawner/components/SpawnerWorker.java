@@ -11,8 +11,9 @@ package org.nrg.xnat.spawner.components;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.text.StrSubstitutor;
+import org.apache.commons.text.StringSubstitutor;
 import org.nrg.framework.exceptions.NrgServiceError;
 import org.nrg.framework.exceptions.NrgServiceRuntimeException;
 import org.nrg.framework.services.SerializerService;
@@ -21,17 +22,20 @@ import org.nrg.xnat.spawner.entities.SpawnerElement;
 import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
 import org.nrg.xnat.spawner.services.SpawnerService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Component
+@Slf4j
 public class SpawnerWorker {
     @Autowired
     public SpawnerWorker(final SerializerService serializer) {
@@ -45,22 +49,16 @@ public class SpawnerWorker {
 
     public TreeNode<SpawnerElement> resolve(final SpawnerElement element) throws InvalidElementIdException, CircularReferenceException {
         final String elementId = element.getElementId();
-        if (_log.isDebugEnabled()) {
-            _log.debug("Resolving element " + elementId);
-        }
+        log.debug("Resolving element {}", elementId);
         final TreeNode<SpawnerElement> treeNode = new TreeNode<>(element);
         validate(treeNode);
 
         final List<List<String>> references = extractReferencedIds(element.getNamespace(), element.getYaml());
-        if (_log.isDebugEnabled()) {
-            _log.debug("Found " + references.size() + " references in the element " + elementId);
-        }
+        log.debug("Found {} references in the element {}", references.size(), elementId);
         for (final List<String> reference : references) {
-            final String namespace = StringUtils.isNotBlank(reference.get(0)) ? reference.get(0) : element.getNamespace();
+            final String namespace   = StringUtils.isNotBlank(reference.get(0)) ? reference.get(0) : element.getNamespace();
             final String referenceId = reference.get(1);
-            if (_log.isDebugEnabled()) {
-                _log.debug("Processing new element " + namespace + ":" + referenceId);
-            }
+            log.debug("Processing new element {}:{}", namespace, referenceId);
             final SpawnerElement child = _service.retrieve(namespace, referenceId);
             if (child == null) {
                 throw new InvalidElementIdException(namespace, referenceId);
@@ -72,14 +70,10 @@ public class SpawnerWorker {
 
     public String compose(final TreeNode<SpawnerElement> treeNode) {
         final String yaml = treeNode.getData().getYaml();
-        final Map<String, String> children = new HashMap<>();
-        for (final TreeNode<SpawnerElement> child : treeNode.getChildren()) {
-            final String childText = compose(child);
-            final String indented = getIndent(child.getData().getElementId(), yaml, childText);
-            children.put(child.getData().getElementId(), indented);
-        }
-        final StrSubstitutor substitutor = new StrSubstitutor(children, "${", "}");
-        return substitutor.replace(yaml);
+        return new StringSubstitutor(treeNode.getChildren().stream()
+                                             .collect(Collectors.toMap(child -> child.getData().getElementId(),
+                                                                       child -> getIndent(child.getData().getElementId(), yaml, compose(child)))),
+                                     "${", "}").replace(yaml);
     }
 
     public SpawnerElement parse(final String yaml) throws IOException, InvalidElementIdException {
@@ -100,6 +94,7 @@ public class SpawnerWorker {
         return element;
     }
 
+    @SuppressWarnings("UnusedReturnValue")
     public String validateElement(final String elementId, final String yaml) {
         try {
             validateYaml(yaml);
@@ -119,8 +114,8 @@ public class SpawnerWorker {
         final List<TreeNode<SpawnerElement>> ancestry = treeNode.getAncestry();
         if (ancestry.contains(treeNode)) {
             Collections.reverse(ancestry);
-            final StringBuilder message = new StringBuilder();
-            final String elementId = treeNode.getData().getElementId();
+            final StringBuilder message   = new StringBuilder();
+            final String        elementId = treeNode.getData().getElementId();
             message.append("The element ").append(elementId).append(" is its own ancestor, which indicates a circular reference: ");
             for (final TreeNode<SpawnerElement> node : ancestry) {
                 final String nodeId = node.getData().getElementId();
@@ -137,9 +132,9 @@ public class SpawnerWorker {
 
     private List<List<String>> extractReferencedIds(final String defaultNamespace, final String yaml) {
         final List<List<String>> matches = new ArrayList<>();
-        final Matcher matcher = ELEMENT_REFERENCE.matcher(yaml);
+        final Matcher            matcher = ELEMENT_REFERENCE.matcher(yaml);
         while (matcher.find()) {
-            final String ns = matcher.group("namespace");
+            final String ns      = matcher.group("namespace");
             final String element = matcher.group("element");
             matches.add(Arrays.asList(StringUtils.isNotBlank(ns) ? ns : defaultNamespace, element));
         }
@@ -155,7 +150,6 @@ public class SpawnerWorker {
         return childText;
     }
 
-    private static final Logger  _log              = LoggerFactory.getLogger(SpawnerWorker.class);
     private static final Pattern ELEMENT_REFERENCE = Pattern.compile("[$][{](?<namespace>[0-9a-zA-Z_]+(?::))?(?<element>[0-9a-zA-Z_-]+)[}]");
 
     private       SpawnerService    _service;

@@ -22,6 +22,7 @@ import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
 import javax.persistence.*;
 import java.util.regex.Pattern;
 
+@SuppressWarnings("JpaDataSourceORMInspection")
 @Entity
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"namespace", "elementId"}))
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE, region = "nrg")
@@ -40,7 +41,7 @@ public class SpawnerElement extends AbstractHibernateEntity implements Comparabl
         setYaml(yaml);
     }
 
-    @SuppressWarnings("unused")
+    @SuppressWarnings({"unused", "RedundantSuppression"})
     public SpawnerElement(final String namespace, final String elementId, final String yaml) throws InvalidElementIdException {
         setNamespace(namespace);
         setElementId(elementId);

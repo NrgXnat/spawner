@@ -13,6 +13,9 @@ import org.nrg.framework.orm.hibernate.BaseHibernateService;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
 import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
+import org.nrg.xnat.spawner.preferences.SpawnerPreferences;
+import org.springframework.beans.BeansException;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.util.List;
@@ -23,6 +26,30 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
     Pattern REGEX_COMMENT                   = Pattern.compile("^[\\s]*#.*$");
     Pattern REGEX_RESOURCE_NAMESPACE        = Pattern.compile("^.*META-INF/xnat/spawner/(?<nselement>.+?)(?<suffix>-elements)?.yaml$");
     String  DEFAULT_SPAWNER_LOCATOR_PATTERN = "classpath*:META-INF/xnat/spawner/**/*.yaml";
+
+    /**
+     * Initializes the system's spawner entities, including purging the system if {@link SpawnerPreferences#getPurgeAndRefreshOnStartup()}
+     * is <b>true</b>. You can force a purge by calling {@link #initialize(boolean)} with the <b>forcePurge</b>
+     * parameter set to <b>true</b>.
+     *
+     * In previous versions of Spawner, this method was annotated with <b>@PostConstruct</b> so that it was invoked
+     * automatically on start-up, but now must be explicitly invoked so that the system is only initialized once on
+     * multi-node systems.
+     *
+     * @throws BeansException When an error occurs initializing the spawner entities.
+     */
+    @Transactional
+    default void initialize() throws BeansException {
+        initialize(false);
+    }
+
+    /**
+     * Initializes the system's spawner entities, including purging the system if {@link SpawnerPreferences#getPurgeAndRefreshOnStartup()}
+     * is <b>true</b> <i>or</i> if the <b>forcePurge</b> parameter is set to <b>true</b>.
+     *
+     * @throws BeansException When an error occurs initializing the spawner entities.
+     */
+    void initialize(final boolean forcePurge) throws BeansException;
 
     /**
      * This retrieves the ID of all available spawner namespaces defined in the system.

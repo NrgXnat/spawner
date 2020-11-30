@@ -9,9 +9,10 @@
 
 package org.nrg.xnat.spawner.repositories;
 
-import org.hibernate.Query;
+import org.apache.commons.collections.CollectionUtils;
 import org.nrg.framework.exceptions.NrgServiceError;
 import org.nrg.framework.exceptions.NrgServiceRuntimeException;
+import org.nrg.framework.generics.GenericUtils;
 import org.nrg.framework.orm.hibernate.AbstractHibernateDAO;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
 import org.springframework.stereotype.Repository;
@@ -20,32 +21,26 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@SuppressWarnings({"unchecked", "JpaQlInspection"})
 @Repository
 public class SpawnerElementRepository extends AbstractHibernateDAO<SpawnerElement> {
     public List<String> getNamespaces() {
-        final Query query = getSession().createQuery("select distinct namespace from SpawnerElement order by namespace");
-        return (List<String>) query.list();
+        return GenericUtils.convertToTypedList(getSession().createQuery(QUERY_DISTINCT_NAMESPACES).list(), String.class);
     }
 
     public List<String> getNamespaceElementIds(final String namespace) {
-        final Query query = getSession().createQuery("select distinct elementId from SpawnerElement where namespace = :namespace order by elementId");
-        query.setString("namespace", namespace);
-        return (List<String>) query.list();
+        return GenericUtils.convertToTypedList(getSession().createQuery(QUERY_DISTINCT_ELEMENT_IDS_FOR_NAMESPACE).setString(PARAM_NAMESPACE, namespace).list(), String.class);
     }
 
     public List<SpawnerElement> getNamespaceElements(final String namespace) {
-        final Query query = getSession().createQuery("from SpawnerElement where namespace = :namespace order by elementId");
-        query.setString("namespace", namespace);
-        return (List<SpawnerElement>) query.list();
+        return GenericUtils.convertToTypedList(getSession().createQuery(QUERY_ELEMENT_IDS_FOR_NAMESPACE).setString(PARAM_NAMESPACE, namespace).list(), SpawnerElement.class);
     }
 
     public SpawnerElement getElement(final String namespace, final String elementId) {
         final Map<String, Object> properties = new HashMap<>();
-        properties.put("namespace", namespace);
-        properties.put("elementId", elementId);
+        properties.put(PARAM_NAMESPACE, namespace);
+        properties.put(PARAM_ELEMENT_ID, elementId);
         final List<SpawnerElement> values = findByProperties(properties);
-        if (values == null || values.size() == 0) {
+        if (CollectionUtils.isEmpty(values)) {
             return null;
         }
         if (values.size() > 1) {
@@ -53,4 +48,10 @@ public class SpawnerElementRepository extends AbstractHibernateDAO<SpawnerElemen
         }
         return values.get(0);
     }
+
+    private static final String QUERY_DISTINCT_NAMESPACES                = "select distinct namespace from SpawnerElement order by namespace";
+    private static final String QUERY_DISTINCT_ELEMENT_IDS_FOR_NAMESPACE = "select distinct elementId from SpawnerElement where namespace = :namespace order by elementId";
+    private static final String QUERY_ELEMENT_IDS_FOR_NAMESPACE          = "from SpawnerElement where namespace = :namespace order by elementId";
+    private static final String PARAM_NAMESPACE                          = "namespace";
+    private static final String PARAM_ELEMENT_ID                         = "elementId";
 }
