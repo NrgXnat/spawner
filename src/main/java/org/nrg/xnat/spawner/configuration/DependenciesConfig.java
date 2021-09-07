@@ -1,7 +1,7 @@
 /*
  * spawner: org.nrg.xnat.spawner.configuration.DependenciesConfig
  * XNAT http://www.xnat.org
- * Copyright (c) 2017, Washington University School of Medicine
+ * Copyright (c) 2017-2021, Washington University School of Medicine
  * All Rights Reserved
  *
  * Released under the Simplified BSD.
@@ -16,6 +16,7 @@ import org.nrg.framework.test.OrmTestConfiguration;
 import org.nrg.framework.utilities.OrderedProperties;
 import org.nrg.prefs.configuration.NrgPrefsConfiguration;
 import org.nrg.xdat.security.XDATUserMgmtServiceImpl;
+import org.nrg.xdat.security.helpers.Roles;
 import org.nrg.xdat.security.services.RoleHolder;
 import org.nrg.xdat.security.services.UserManagementServiceI;
 import org.springframework.context.annotation.Bean;
@@ -39,15 +40,20 @@ public class DependenciesConfig {
     public OrderedProperties getOrderedProperties() {
         return new OrderedProperties();
     }
-    
+
     @Bean
-    public UserManagementServiceI userManagementService(final DataSource dataSource) {
-        return new XDATUserMgmtServiceImpl(new NamedParameterJdbcTemplate(dataSource));
+    public NamedParameterJdbcTemplate namedParameterJdbcTemplate(final DataSource dataSource) {
+        return new NamedParameterJdbcTemplate(dataSource);
     }
 
     @Bean
-    public RoleHolder roleHolder() throws IllegalAccessException, InstantiationException, ClassNotFoundException {
-        return new RoleHolder();
+    public UserManagementServiceI userManagementService(final NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
+        return new XDATUserMgmtServiceImpl(namedParameterJdbcTemplate);
+    }
+
+    @Bean
+    public RoleHolder roleHolder() {
+        return Roles.getRoleService();
     }
 
     @Bean
