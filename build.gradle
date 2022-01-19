@@ -22,7 +22,7 @@ plugins {
 }
 
 group "org.nrg.xnat"
-version "1.8.4-SNAPSHOT"
+version "1.8.4-RC-SNAPSHOT"
 description "XNAT Spawner Service"
 
 repositories {
