@@ -16,13 +16,13 @@ plugins {
     id "eclipse"
     id "com.dorongold.task-tree" version "1.5"
     id "com.palantir.git-version" version "0.12.1"
-    id "io.franzbecker.gradle-lombok" version "4.0.0"
-    id "io.spring.dependency-management" version "1.0.10.RELEASE"
+    id "io.franzbecker.gradle-lombok" version "5.0.0"
+    id "io.spring.dependency-management" version "1.0.11.RELEASE"
     id "net.linguica.maven-settings" version "0.5"
 }
 
 group "org.nrg.xnat"
-version "1.8.5"
+version "1.8.6-RC-SNAPSHOT"
 description "XNAT Spawner Service"
 
 repositories {
@@ -39,11 +39,17 @@ configurations {
     javadocCoverage
 }
 
-dependencyManagement.imports {
-    mavenBom "org.nrg:parent:${project.version}"
+dependencyManagement {
+    imports {
+        mavenBom "org.nrg:parent:${project.version}"
+    }
+    generatedPomCustomization {
+        enabled = false
+    }
 }
 
 dependencies {
+    implementation platform("org.nrg:parent:${project.version}")
     implementation("org.nrg.xdat:core") {
         transitive = false
     }
@@ -62,7 +68,7 @@ dependencies {
     implementation "io.springfox:springfox-swagger-ui"
     implementation "com.fasterxml.jackson.core:jackson-databind"
     implementation "com.fasterxml.jackson.dataformat:jackson-dataformat-yaml"
-    implementation "com.fasterxml.jackson.dataformat:jackson-dataformat-xml:2.9.7"
+    implementation "com.fasterxml.jackson.dataformat:jackson-dataformat-xml"
     implementation "org.postgresql:postgresql"
     implementation "org.codehaus.groovy:groovy-all"
     implementation "javax.servlet:javax.servlet-api"
