@@ -9,10 +9,6 @@
 
 package org.nrg.xnat.spawner.repositories;
 
-import org.apache.commons.collections.CollectionUtils;
-import org.nrg.framework.exceptions.NrgServiceError;
-import org.nrg.framework.exceptions.NrgServiceRuntimeException;
-import org.nrg.framework.generics.GenericUtils;
 import org.nrg.framework.orm.hibernate.AbstractHibernateDAO;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
 import org.springframework.stereotype.Repository;
@@ -24,29 +20,22 @@ import java.util.Map;
 @Repository
 public class SpawnerElementRepository extends AbstractHibernateDAO<SpawnerElement> {
     public List<String> getNamespaces() {
-        return GenericUtils.convertToTypedList(getSession().createQuery(QUERY_DISTINCT_NAMESPACES).list(), String.class);
+        return getSession().createQuery(QUERY_DISTINCT_NAMESPACES, String.class).getResultList();
     }
 
     public List<String> getNamespaceElementIds(final String namespace) {
-        return GenericUtils.convertToTypedList(getSession().createQuery(QUERY_DISTINCT_ELEMENT_IDS_FOR_NAMESPACE).setString(PARAM_NAMESPACE, namespace).list(), String.class);
+        return getSession().createQuery(QUERY_DISTINCT_ELEMENT_IDS_FOR_NAMESPACE, String.class).setParameter(PARAM_NAMESPACE, namespace).getResultList();
     }
 
     public List<SpawnerElement> getNamespaceElements(final String namespace) {
-        return GenericUtils.convertToTypedList(getSession().createQuery(QUERY_ELEMENT_IDS_FOR_NAMESPACE).setString(PARAM_NAMESPACE, namespace).list(), SpawnerElement.class);
+        return getSession().createQuery(QUERY_ELEMENT_IDS_FOR_NAMESPACE, SpawnerElement.class).setParameter(PARAM_NAMESPACE, namespace).getResultList();
     }
 
     public SpawnerElement getElement(final String namespace, final String elementId) {
         final Map<String, Object> properties = new HashMap<>();
         properties.put(PARAM_NAMESPACE, namespace);
         properties.put(PARAM_ELEMENT_ID, elementId);
-        final List<SpawnerElement> values = findByProperties(properties);
-        if (CollectionUtils.isEmpty(values)) {
-            return null;
-        }
-        if (values.size() > 1) {
-            throw new NrgServiceRuntimeException(NrgServiceError.ConfigurationError, "Something weird happened because two elements have the same namespace (" + namespace + ") and element ID (" + elementId + "). This shouldn't be allowed by the database.");
-        }
-        return values.get(0);
+        return findByUniqueProperties(properties);
     }
 
     private static final String QUERY_DISTINCT_NAMESPACES                = "select distinct namespace from SpawnerElement order by namespace";

@@ -15,11 +15,9 @@ import org.nrg.xnat.spawner.configuration.SpawnerServiceFunctionTestConfiguratio
 import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
 import org.nrg.xnat.spawner.services.SpawnerService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
-
-import javax.inject.Inject;
-import javax.inject.Named;
 
 import static junit.framework.TestCase.assertEquals;
 import static junit.framework.TestCase.assertNotNull;
@@ -28,6 +26,13 @@ import static org.nrg.xnat.spawner.services.impl.constants.TestSpawnerService.*;
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = SpawnerServiceFunctionTestConfiguration.class)
 public class SpawnerServiceFunctionTests {
+    private SpawnerService _testSpawnerService;
+
+    @Autowired
+    public void setSpawnerService(final SpawnerService testSpawnerService) {
+        _testSpawnerService = testSpawnerService;
+    }
+
     @Test
     public void testSimpleResolution() throws CircularReferenceException, InvalidElementIdException {
         final String fetched = _testSpawnerService.resolve(SIMPLE_ID_ROOT);
@@ -48,8 +53,4 @@ public class SpawnerServiceFunctionTests {
         assertNotNull(fetched);
         assertEquals(SITE_INFO_YAML_RESOLVED, fetched);
     }
-
-    @Inject
-    @Named("testSpawnerService")
-    private SpawnerService _testSpawnerService;
 }

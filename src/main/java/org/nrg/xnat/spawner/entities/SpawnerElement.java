@@ -27,6 +27,7 @@ import java.util.regex.Pattern;
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"namespace", "elementId"}))
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE, region = "nrg")
 public class SpawnerElement extends AbstractHibernateEntity implements Comparable<SpawnerElement> {
+    private static final long serialVersionUID = -8959822111407129444L;
 
     public static final String DEFAULT_NAMESPACE = "xnat";
     public static final String NAMESPACE_COLUMN = "character varying(255) default '" + DEFAULT_NAMESPACE + "'";
