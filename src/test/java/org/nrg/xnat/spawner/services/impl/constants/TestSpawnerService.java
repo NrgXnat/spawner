@@ -199,6 +199,11 @@ public class TestSpawnerService implements SpawnerService {
     }
 
     @Override
+    public void saveOrUpdate(final SpawnerElement entity) {
+
+    }
+
+    @Override
     public void delete(final long id) {
 
     }
@@ -225,6 +230,16 @@ public class TestSpawnerService implements SpawnerService {
 
     @Override
     public long getCount() {
+        return 0;
+    }
+
+    @Override
+    public long getCount(final String property, final Object value) {
+        return 0;
+    }
+
+    @Override
+    public long getCount(final Map<String, Object> properties) {
         return 0;
     }
 
