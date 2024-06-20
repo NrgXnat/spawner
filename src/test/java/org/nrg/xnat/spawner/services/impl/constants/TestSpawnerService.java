@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.RandomUtils;
 import org.nrg.framework.ajax.hibernate.HibernatePaginatedRequest;
 import org.nrg.framework.exceptions.NrgServiceRuntimeException;
+import org.nrg.framework.orm.hibernate.QueryBuilder;
 import org.nrg.framework.utilities.TreeNode;
 import org.nrg.xnat.spawner.components.SpawnerWorker;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
@@ -28,6 +29,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -77,7 +79,7 @@ public class TestSpawnerService implements SpawnerService {
     }
 
     /**
-     * Deletes all of the elements in the indicated namespace, locates the element definition file for the namespace and
+     * Deletes all the elements in the indicated namespace, locates the element definition file for the namespace and
      * reloads all elements defined in that element definition file. Note the difference between this method and the
      * {@link #refreshNamespace(String)} method. This method basically combines the functions of the {@link
      * #deleteNamespace(String)} method and the {@link #refreshNamespace(String)} method.
@@ -90,7 +92,7 @@ public class TestSpawnerService implements SpawnerService {
     }
 
     /**
-     * Deletes all of the elements in the indicated namespace. This is effectively deleting the namespace itself.
+     * Deletes all the elements in the indicated namespace. This is effectively deleting the namespace itself.
      *
      * @param namespace The namespace to be deleted.
      */
@@ -150,6 +152,11 @@ public class TestSpawnerService implements SpawnerService {
     }
 
     @Override
+    public QueryBuilder<SpawnerElement> newQueryBuilder() {
+        return null;
+    }
+
+    @Override
     public SpawnerElement newEntity(final Object... parameters) {
         switch (parameters.length) {
             case 0:
@@ -192,6 +199,11 @@ public class TestSpawnerService implements SpawnerService {
     }
 
     @Override
+    public void saveOrUpdate(final SpawnerElement entity) {
+
+    }
+
+    @Override
     public void delete(final long id) {
 
     }
@@ -218,6 +230,16 @@ public class TestSpawnerService implements SpawnerService {
 
     @Override
     public long getCount() {
+        return 0;
+    }
+
+    @Override
+    public long getCount(final String property, final Object value) {
+        return 0;
+    }
+
+    @Override
+    public long getCount(final Map<String, Object> properties) {
         return 0;
     }
 
@@ -252,6 +274,11 @@ public class TestSpawnerService implements SpawnerService {
     }
 
     @Override
+    public <T> Set<T> distinct(final Class<T> columnType, final String columnName) {
+        return null;
+    }
+
+    @Override
     public void refresh(final SpawnerElement entity) {
 
     }
@@ -262,22 +289,12 @@ public class TestSpawnerService implements SpawnerService {
     }
 
     @Override
-    public void refresh(final SpawnerElement... entities) {
-
-    }
-
-    @Override
     public void refresh(final boolean initialize, final SpawnerElement entity) {
 
     }
 
     @Override
     public void refresh(final boolean initialize, final List<SpawnerElement> entities) {
-
-    }
-
-    @Override
-    public void refresh(final boolean initialize, final SpawnerElement... entities) {
 
     }
 

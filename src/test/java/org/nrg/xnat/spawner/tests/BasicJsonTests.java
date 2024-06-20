@@ -14,12 +14,12 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.nrg.framework.services.SerializerService;
 import org.nrg.xnat.spawner.configuration.BasicTestConfiguration;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 
-import javax.inject.Inject;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -28,6 +28,19 @@ import static junit.framework.TestCase.assertNotNull;
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(classes = BasicTestConfiguration.class)
 public class BasicJsonTests {
+    private SerializerService _serializer;
+    private ResourceLoader _loader;
+
+    @Autowired
+    public void setSerializerService(final SerializerService serializer) {
+        _serializer  = serializer;
+    }
+
+    @Autowired
+    public void setResourceLoader(final ResourceLoader loader) {
+        _loader = loader;
+    }
+
     @Test
     public void processMockJson() throws IOException {
         final Resource siteAdminJson = _loader.getResource("classpath:site-admin.json");
@@ -36,10 +49,4 @@ public class BasicJsonTests {
             assertNotNull(tree);
         }
     }
-
-    @Inject
-    private SerializerService _serializer;
-
-    @Inject
-    private ResourceLoader _loader;
 }

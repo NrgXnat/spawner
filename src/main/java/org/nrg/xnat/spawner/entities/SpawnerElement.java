@@ -13,8 +13,6 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
-import org.hibernate.annotations.Cache;
-import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.nrg.framework.exceptions.NrgServiceRuntimeException;
 import org.nrg.framework.orm.hibernate.AbstractHibernateEntity;
 import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
@@ -25,8 +23,9 @@ import java.util.regex.Pattern;
 @SuppressWarnings("JpaDataSourceORMInspection")
 @Entity
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"namespace", "elementId"}))
-@Cache(usage = CacheConcurrencyStrategy.READ_WRITE, region = "nrg")
+@Cacheable
 public class SpawnerElement extends AbstractHibernateEntity implements Comparable<SpawnerElement> {
+    private static final long serialVersionUID = -8959822111407129444L;
 
     public static final String DEFAULT_NAMESPACE = "xnat";
     public static final String NAMESPACE_COLUMN = "character varying(255) default '" + DEFAULT_NAMESPACE + "'";
