@@ -19,10 +19,11 @@ plugins {
     id "io.franzbecker.gradle-lombok" version "5.0.0"
     id "io.spring.dependency-management" version "1.0.11.RELEASE"
     id "net.linguica.maven-settings" version "0.5"
+    id("org.openrewrite.rewrite") version("6.24.0")
 }
 
 group "org.nrg.xnat"
-version "1.9.1-SNAPSHOT"
+version "1.10.0-SNAPSHOT"
 description "XNAT Spawner Service"
 
 repositories {
@@ -32,8 +33,8 @@ repositories {
     mavenCentral()
 }
 
-sourceCompatibility = 1.8
-targetCompatibility = 1.8
+sourceCompatibility = 21
+targetCompatibility = 21
 
 configurations {
     javadocCoverage
@@ -49,6 +50,7 @@ dependencyManagement {
 }
 
 dependencies {
+    rewrite("org.openrewrite.recipe:rewrite-migrate-java:2.26.0")
     implementation platform("org.nrg:parent:${project.version}")
     implementation("org.nrg.xdat:core") {
         transitive = false
@@ -83,6 +85,12 @@ dependencies {
     javadocCoverage "com.manoelcampos:javadoc-coverage"
 }
 
+rewrite {
+    activeRecipe("org.openrewrite.java.migrate.UpgradeToJava21")
+    exportDatatables = true
+}
+
+
 jacoco {
     toolVersion = dependencyManagement.importedProperties["jacoco.version"] as String
 }
@@ -90,9 +98,9 @@ jacoco {
 jacocoTestReport {
     dependsOn test
     reports {
-        xml.enabled = false
-        csv.enabled = false
-        html.enabled = true
+        xml.required = false
+        csv.required = false
+        html.required = true
     }
 }
 
@@ -163,24 +171,14 @@ Building artifacts with manifest attributes:
  * Implementation-Dirty:    ${isDirty}
 """
 
-task sourceJar(type: Jar, dependsOn: classes) {
-    classifier "sources"
-    manifest {
-        from gitManifest
-    }
-    from sourceSets.main.allSource
-}
 
-task javadocJar(type: Jar) {
-    classifier "javadoc"
-    manifest {
-        from gitManifest
-    }
-    from javadoc.destinationDir
+java {
+    withJavadocJar()
+    withSourcesJar()
 }
 
 jar {
-    dependsOn test, sourceJar, javadocJar
+    dependsOn test
     enabled = true
     manifest {
         from gitManifest
@@ -191,11 +189,6 @@ publishing {
     publications {
         mavenJava(MavenPublication) {
             from components.java
-    
-            artifacts {
-                artifact sourceJar
-                artifact javadocJar
-            }
     
             pom.withXml {
                 def root = asNode()
