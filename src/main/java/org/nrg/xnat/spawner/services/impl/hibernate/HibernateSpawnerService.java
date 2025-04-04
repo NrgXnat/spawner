@@ -9,6 +9,7 @@
 
 package org.nrg.xnat.spawner.services.impl.hibernate;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.nrg.framework.exceptions.NrgServiceError;
@@ -38,6 +39,7 @@ import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 
 @Service
@@ -109,6 +111,10 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     @Override
     public void update(final SpawnerElement entity) {
         _worker.validateElement(entity.getElementId(), entity.getYaml());
+        final String restrictedTo = _worker.extractRestrictedTo(entity.getYaml());
+        if (restrictedTo != null) {
+            entity.setRestricted(restrictedTo);
+        }
         super.update(entity);
     }
 
@@ -121,6 +127,17 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
         log.debug("Fetching available namespaces for the system, found {} total.", namespaces.size());
         return namespaces;
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List<Object[]> getNamespacesAndResrictions() {
+        final List<Object[]> namespaces = getDao().getNamespacesAndResrictions();
+        log.debug("Fetching available namespaces and restrictions for the system, found {} total.", namespaces.size());
+        return namespaces;
+    }
+
 
     /**
      * {@inheritDoc}

@@ -91,7 +91,31 @@ public class SpawnerWorker {
         element.setLabel(label != null ? label.asText(element.getElementId()) : element.getElementId());
         final JsonNode description = jsonNode.findValue("description");
         element.setDescription(description != null ? description.asText("") : "");
+        final String restrictedTo = extractRestrictedTo(jsonNode);
+        if (null != restrictedTo) {
+            element.setRestricted(restrictedTo);
+        }
         return element;
+    }
+
+    public String extractRestrictedTo(final String yaml)  {
+        try {
+            return extractRestrictedTo(validateYaml(yaml));
+        } catch (IOException e) {
+            throw new NrgServiceRuntimeException(NrgServiceError.Unknown, "An unknown error occurred processing the YAML :\n" + yaml, e);
+        }
+    }
+
+    public String extractRestrictedTo(final JsonNode yamlNode) {
+        String restricted = null;
+        final JsonNode metaNode = yamlNode.findValue("meta");
+        if (metaNode != null) {
+            final JsonNode restrictedNode = metaNode.findValue("restricted");
+            if (restrictedNode != null) {
+               restricted = restrictedNode.asText();
+            }
+        }
+        return restricted;
     }
 
     @SuppressWarnings("UnusedReturnValue")
