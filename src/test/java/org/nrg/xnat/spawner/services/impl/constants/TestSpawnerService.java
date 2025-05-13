@@ -28,6 +28,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -68,6 +69,13 @@ public class TestSpawnerService implements SpawnerService {
     public List<String> getNamespaces() {
         return Collections.singletonList(SpawnerElement.DEFAULT_NAMESPACE);
     }
+
+    @Override
+    public List<Object[]> getNamespacesAndResrictions() {
+        String[] row = new String[]{SpawnerElement.DEFAULT_NAMESPACE, null};
+        return Collections.singletonList(row);
+    }
+
 
     /**
      * Locates the element definition file for the namespace and reloads all elements defined in that element definition

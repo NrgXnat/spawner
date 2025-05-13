@@ -212,6 +212,11 @@ publishing {
                 rherrick.appendNode("id", "rherrick")
                 rherrick.appendNode("name", "Rick Herrick")
                 rherrick.appendNode("email", "jrherrick@wustl.edu")
+		def mohana = developers.appendNode("developer")
+		mohana.appendNode("id", "mohana")
+		mohana.appendNode("name","Mohana Ramaratnam")
+		mohana.appendNode("email", "mohana@xnatworks.io")
+
             }
         }
     }

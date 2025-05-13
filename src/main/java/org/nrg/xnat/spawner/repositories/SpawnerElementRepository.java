@@ -23,6 +23,11 @@ public class SpawnerElementRepository extends AbstractHibernateDAO<SpawnerElemen
         return getSession().createQuery(QUERY_DISTINCT_NAMESPACES, String.class).getResultList();
     }
 
+    public List<Object[]>  getNamespacesAndResrictions() {
+        return getSession().createQuery(QUERY_DISTINCT_NAMESPACES_AND_RESTRICTIONS).getResultList();
+    }
+
+
     public List<String> getNamespaceElementIds(final String namespace) {
         return getSession().createQuery(QUERY_DISTINCT_ELEMENT_IDS_FOR_NAMESPACE, String.class).setParameter(PARAM_NAMESPACE, namespace).getResultList();
     }
@@ -39,6 +44,7 @@ public class SpawnerElementRepository extends AbstractHibernateDAO<SpawnerElemen
     }
 
     private static final String QUERY_DISTINCT_NAMESPACES                = "select distinct namespace from SpawnerElement order by namespace";
+    private static final String QUERY_DISTINCT_NAMESPACES_AND_RESTRICTIONS = "select distinct namespace, restricted from SpawnerElement order by namespace";
     private static final String QUERY_DISTINCT_ELEMENT_IDS_FOR_NAMESPACE = "select distinct elementId from SpawnerElement where namespace = :namespace order by elementId";
     private static final String QUERY_ELEMENT_IDS_FOR_NAMESPACE          = "from SpawnerElement where namespace = :namespace order by elementId";
     private static final String PARAM_NAMESPACE                          = "namespace";

@@ -9,11 +9,13 @@
 
 package org.nrg.xnat.spawner.rest;
 
-import static org.nrg.xdat.security.helpers.AccessLevel.Admin;
-
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.dataformat.xml.XmlMapper;
-import io.swagger.annotations.*;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import io.swagger.annotations.ApiParam;
+import io.swagger.annotations.ApiResponse;
+import io.swagger.annotations.ApiResponses;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
@@ -23,16 +25,23 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.hibernate.exception.ConstraintViolationException;
 import org.nrg.framework.annotations.XapiRestController;
 import org.nrg.framework.services.SerializerService;
+import org.nrg.xapi.exceptions.InsufficientPrivilegesException;
 import org.nrg.xapi.exceptions.NoContentException;
 import org.nrg.xapi.exceptions.NotFoundException;
 import org.nrg.xapi.exceptions.ResourceAlreadyExistsException;
 import org.nrg.xapi.rest.AbstractXapiRestController;
 import org.nrg.xapi.rest.XapiRequestMapping;
 import org.nrg.xdat.security.helpers.AccessLevel;
+import org.nrg.xdat.security.helpers.Roles;
 import org.nrg.xdat.security.services.RoleHolder;
 import org.nrg.xdat.security.services.UserManagementServiceI;
+import org.nrg.xft.security.UserI;
 import org.nrg.xnat.spawner.entities.SpawnerElement;
-import org.nrg.xnat.spawner.exceptions.*;
+import org.nrg.xnat.spawner.exceptions.CircularReferenceException;
+import org.nrg.xnat.spawner.exceptions.InvalidElementIdException;
+import org.nrg.xnat.spawner.exceptions.InvalidValidationValueException;
+import org.nrg.xnat.spawner.exceptions.InvalidYamlElementException;
+import org.nrg.xnat.spawner.exceptions.UnknownValidationSetException;
 import org.nrg.xnat.spawner.services.SpawnerService;
 import org.nrg.xnat.spawner.validation.SpawnerValidationService;
 import org.nrg.xnat.spawner.validation.Validated;
@@ -40,13 +49,26 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.nrg.xdat.security.helpers.AccessLevel.Admin;
 
 @Api("XNAT Spawner API")
 @XapiRestController
@@ -79,6 +101,17 @@ public class SpawnerApi extends AbstractXapiRestController {
         log.debug("Found {} spawner element IDs.", elementIds.size());
         return elementIds;
     }
+
+    @ApiOperation(value = "Get list of available element namespaces and their restrictions in the system for the requesting user.", notes = "The spawner element namespaces provide organizational separation of spawner elements. This call returns a list of the namespaces in the XNAT system.", response = String.class, responseContainer = "List")
+    @ApiResponses({@ApiResponse(code = 200, message = "A map of spawner element namespaces and their restrictions."),
+            @ApiResponse(code = 500, message = "An unexpected error occurred.")})
+    @XapiRequestMapping(value = "namespaces/restricted", produces = "application/json", method = RequestMethod.GET)
+    public List<String> getNamespacesWithRestrictions() {
+        final List<Object[]> elementIds = _service.getNamespacesAndResrictions();
+        log.debug("Found {} spawner element IDs.", elementIds.size());
+        return getAuthorizedNamespaces(getSessionUser(), elementIds);
+    }
+
 
     @ApiOperation(value = "Get list of element IDs in the system's default namespace.", notes = "The spawner element IDs function returns a list of all the IDs of spawner elements in the default namespace of the XNAT system.", response = String.class, responseContainer = "List")
     @ApiResponses({@ApiResponse(code = 200, message = "A list of spawner element IDs in the default namespace."),
@@ -263,19 +296,25 @@ public class SpawnerApi extends AbstractXapiRestController {
                    @ApiResponse(code = 204, message = "Element ID doesn't exist or has no content."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
     @XapiRequestMapping(value = "resolve/{elementId}", produces = "application/json", method = RequestMethod.GET)
-    public JsonNode resolveDefaultElement(@PathVariable("elementId") final String elementId) throws CircularReferenceException, IOException, NoContentException {
-        return resolveNamespacedElement(SpawnerElement.DEFAULT_NAMESPACE, elementId);
+    public JsonNode resolveDefaultElement(@PathVariable("elementId") final String elementId, final @RequestParam(required = false) boolean restrict) throws CircularReferenceException, IOException, NoContentException, InsufficientPrivilegesException {
+        return resolveNamespacedElement(SpawnerElement.DEFAULT_NAMESPACE, elementId, restrict);
     }
 
     @ApiOperation(value = "Resolves the specified spawner element from the specified namespace.", notes = "This method retrieves the spawner element with the indicated ID from the specified namespace, then resolves all of the referenced child elements as well, and renders a fully resolved YAML document that describes a complete interface.", response = String.class)
     @ApiResponses({@ApiResponse(code = 200, message = "The specified element was successfully located and resolved."),
                    @ApiResponse(code = 204, message = "Namespace or element ID doesn't exist or has no content."),
+                   @ApiResponse(code = 403, message = "Namespace or element ID is restricted to role."),
                    @ApiResponse(code = 500, message = "An unexpected error occurred.")})
     @XapiRequestMapping(value = "resolve/{namespace}/{elementId}", produces = "application/json", method = RequestMethod.GET)
-    public JsonNode resolveNamespacedElement(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId) throws CircularReferenceException, IOException, NoContentException {
+    public JsonNode resolveNamespacedElement(@PathVariable("namespace") String namespace, @PathVariable("elementId") final String elementId, final @RequestParam(required = false) boolean restrict) throws CircularReferenceException, IOException, NoContentException, InsufficientPrivilegesException {
         final SpawnerElement element = _service.retrieve(namespace, elementId);
         if (element == null) {
             throw new NoContentException("The namespace " + namespace + " has no element with the ID " + elementId);
+        }
+        if (restrict) {
+            if (!isUserAuthorized(getSessionUser(), element.getRestricted())) {
+                throw new InsufficientPrivilegesException("User does not sufficient privileges");
+            }
         }
         log.debug("Found spawner element with ID {}, returning.", elementId);
         return _serializer.deserializeYaml(_service.resolve(namespace, elementId));
@@ -455,6 +494,58 @@ public class SpawnerApi extends AbstractXapiRestController {
     private String getFormattedNamespace(final String namespace) {
         return namespace.equals(SpawnerElement.DEFAULT_NAMESPACE) ? "default namespace" : namespace + " namespace";
     }
+
+
+    private boolean isUserAuthorized(final UserI requestingUser, final String elementRestrictions) {
+        return isAuthorized(requestingUser, Roles.getRoles(requestingUser), elementRestrictions);
+    }
+
+    private List<String> getAuthorizedNamespaces(final UserI requestingUser, final List<Object[]> namespaces) {
+        List<String> authorizedNamespaces = new ArrayList<>();
+        Map<String, String> namespaceWithRestrictions = new HashMap<>();
+        if (!namespaces.isEmpty()) {
+            Collection<String> userRoles = Roles.getRoles(requestingUser);
+            for (Object[] row: namespaces) {
+                String namespace = (String)row[0];
+                String elementRestrictions = (String)row[1];
+                if (elementRestrictions == null) {
+                    if (Roles.isSiteAdmin(requestingUser)) {
+                        authorizedNamespaces.add(namespace);
+                    }
+                }else {
+                    namespaceWithRestrictions.put(namespace, elementRestrictions);
+                    if (isAuthorized(requestingUser, userRoles, elementRestrictions)) {
+                        authorizedNamespaces.add(namespace);
+                    }
+                }
+            }
+            for (String ns: namespaceWithRestrictions.keySet()) {
+                final String elementRestrictions = namespaceWithRestrictions.get(ns);
+                //This is required as only the parent element would have meta.restricted all children dont specify
+                // See container-service siteSettings.yaml
+                if (!isAuthorized(requestingUser, userRoles, elementRestrictions)) {
+                    authorizedNamespaces.removeIf(n -> n.equals(ns));
+                }
+            }
+        }
+        return authorizedNamespaces;
+    }
+
+    private boolean isAuthorized(final UserI requestingUser, final Collection<String> roles, final String elementRestrictions) {
+        boolean isAuthorized = false;
+        if (null != elementRestrictions) {
+            Set<String> userRoles = new HashSet<String>(roles);
+            List<String> matchingItems = Arrays.stream(StringUtils.stripAll(elementRestrictions.split(",")))
+                    .filter(userRoles::contains)
+                    .collect(Collectors.toList());
+            isAuthorized = matchingItems.size() > 0;
+        }
+        if (!isAuthorized && Roles.isSiteAdmin(requestingUser)) {
+            isAuthorized = true;
+        }
+        return isAuthorized;
+    }
+
 
     private static final String DEFAULT_ROOT_ELEMENT = "root";
 
