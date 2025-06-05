@@ -9,6 +9,7 @@
 
 package org.nrg.xnat.spawner.services.impl.hibernate;
 
+import com.fasterxml.jackson.dataformat.yaml.JacksonYAMLParseException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.nrg.framework.exceptions.NrgServiceError;
@@ -30,7 +31,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.yaml.snakeyaml.error.YAMLException;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -338,7 +338,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
                 element.setNamespace(namespace);
                 elements.add(element);
             }
-        } catch (YAMLException e) {
+        } catch (JacksonYAMLParseException e) {
             log.error("An error occurred trying to parse the YAML from the resource located at {} in namespace {}: {}", resource.getURI(), namespace, incoming, e);
         }
     }
