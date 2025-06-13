@@ -120,6 +120,19 @@ public class SpawnerElement extends AbstractHibernateEntity implements Comparabl
         _yaml = yaml;
     }
 
+    /**
+     * This is the element's meta.restricted if it exists
+     *
+     * @return The element's meta.restricted value
+     */
+    public String getRestricted() {
+        return _restricted;
+    }
+
+    public void setRestricted(final String restricted) {
+        _restricted = restricted;
+    }
+
     @Transient
     @JsonIgnore
     public void updateFrom(final SpawnerElement other) {
@@ -134,6 +147,9 @@ public class SpawnerElement extends AbstractHibernateEntity implements Comparabl
         }
         if (other.getYaml() != null && !StringUtils.equals(other.getYaml(), getYaml())) {
             setYaml(other.getYaml());
+        }
+        if (other.getRestricted() != null && !StringUtils.equals(other.getRestricted(), getRestricted())) {
+            setRestricted(other.getRestricted());
         }
     }
     
@@ -174,4 +190,5 @@ public class SpawnerElement extends AbstractHibernateEntity implements Comparabl
     private String _label;
     private String _description;
     private String _yaml;
+    private String _restricted;
 }

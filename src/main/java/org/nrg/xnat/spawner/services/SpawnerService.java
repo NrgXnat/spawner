@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
@@ -57,6 +58,14 @@ public interface SpawnerService extends BaseHibernateService<SpawnerElement> {
      * @return A list containing all of the available spawner namespaces.
      */
     List<String> getNamespaces();
+
+    /**
+     * This retrieves the ID of all available spawner namespaces defined in the system and their restrictions.
+     *
+     * @return A list containing all of the available spawner namespaces as key and restrictions as value.
+     */
+    List<Object[]> getNamespacesAndResrictions();
+
 
     /**
      * Locates the element definition file for the namespace and reloads all elements defined in that element definition

@@ -22,7 +22,7 @@ plugins {
 }
 
 group "org.nrg.xnat"
-version "1.9.1"
+version "1.9.2-RC-SNAPSHOT"
 description "XNAT Spawner Service"
 
 repositories {
@@ -219,6 +219,11 @@ publishing {
                 rherrick.appendNode("id", "rherrick")
                 rherrick.appendNode("name", "Rick Herrick")
                 rherrick.appendNode("email", "jrherrick@wustl.edu")
+		def mohana = developers.appendNode("developer")
+		mohana.appendNode("id", "mohana")
+		mohana.appendNode("name","Mohana Ramaratnam")
+		mohana.appendNode("email", "mohana@xnatworks.io")
+
             }
         }
     }
