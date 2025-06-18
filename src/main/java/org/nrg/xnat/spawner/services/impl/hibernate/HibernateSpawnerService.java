@@ -9,7 +9,7 @@
 
 package org.nrg.xnat.spawner.services.impl.hibernate;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.dataformat.yaml.JacksonYAMLParseException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.nrg.framework.exceptions.NrgServiceError;
@@ -39,7 +39,6 @@ import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.regex.Matcher;
 
 @Service
@@ -205,7 +204,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
     @Override
     public List<SpawnerElement> getNamespacedElements(final String namespace) {
         final List<SpawnerElement> elements = getDao().getNamespaceElements(namespace);
-        log.debug("Fetching available spawner element IDs for {}, found {} total.", StringUtils.isBlank(namespace) ? "the default namespace" : "namespace " + namespace, elements.size());
+        log.debug("Fetching available spawner elements for {}, found {} total.", StringUtils.isBlank(namespace) ? "the default namespace" : "namespace " + namespace, elements.size());
         return elements;
     }
 
@@ -323,7 +322,7 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
             try {
                 return resource.getURI().toString();
             } catch (IOException e) {
-                log.warn("Got an error trying to get the URI of a UrlResource, using toString: {}", resource.toString());
+                log.warn("Got an error trying to get the URI of a UrlResource, using toString: {}", resource);
                 return resource.toString();
             }
         }
@@ -337,21 +336,25 @@ public class HibernateSpawnerService extends AbstractHibernateEntityService<Spaw
             try {
                 return resource.getURI().toString();
             } catch (IOException e) {
-                log.warn("Got an error trying to get the URI of an InputStreamResource, using toString: {}", resource.toString());
+                log.warn("Got an error trying to get the URI of an InputStreamResource, using toString: {}", resource);
                 return resource.toString();
             }
         }
-        log.info("No standard way to return a path from a resource of type {}, using toString: {}", resource.getClass(), resource.toString());
+        log.info("No standard way to return a path from a resource of type {}, using toString: {}", resource.getClass(), resource);
         return resource.toString();
     }
 
     private void addParsedElement(final Resource resource, final String namespace, final List<SpawnerElement> elements, final StringBuilder incoming) throws InvalidElementIdException, IOException {
-        final SpawnerElement element = parse(incoming.toString());
-        if (StringUtils.isBlank(element.getElementId())) {
-            log.warn("Ignoring possibly valid YAML in the resource located at {}: no element ID was specified before encountering indented text:{}{}", resource.getURI(), System.lineSeparator(), element.getYaml());
-        } else {
-            element.setNamespace(namespace);
-            elements.add(element);
+        try {
+            final SpawnerElement element = parse(incoming.toString());
+            if (StringUtils.isBlank(element.getElementId())) {
+                log.warn("Ignoring possibly valid YAML in the resource located at {}: no element ID was specified before encountering indented text:{}{}", resource.getURI(), System.lineSeparator(), element.getYaml());
+            } else {
+                element.setNamespace(namespace);
+                elements.add(element);
+            }
+        } catch (JacksonYAMLParseException e) {
+            log.error("An error occurred trying to parse the YAML from the resource located at {} in namespace {}: {}", resource.getURI(), namespace, incoming, e);
         }
     }
 
