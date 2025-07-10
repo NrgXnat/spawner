@@ -19,7 +19,6 @@ plugins {
     id "io.franzbecker.gradle-lombok" version "5.0.0"
     id "io.spring.dependency-management" version "1.0.11.RELEASE"
     id "net.linguica.maven-settings" version "0.5"
-    id("org.openrewrite.rewrite") version("6.24.0")
 }
 
 group "org.nrg.xnat"
@@ -50,7 +49,6 @@ dependencyManagement {
 }
 
 dependencies {
-    rewrite("org.openrewrite.recipe:rewrite-migrate-java:2.26.0")
     implementation platform("org.nrg:parent:${project.version}")
     implementation("org.nrg.xdat:core") {
         transitive = false
@@ -84,12 +82,6 @@ dependencies {
 
     javadocCoverage "com.manoelcampos:javadoc-coverage"
 }
-
-rewrite {
-    activeRecipe("org.openrewrite.java.migrate.UpgradeToJava21")
-    exportDatatables = true
-}
-
 
 jacoco {
     toolVersion = dependencyManagement.importedProperties["jacoco.version"] as String
