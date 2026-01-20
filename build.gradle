@@ -32,13 +32,6 @@ repositories {
     mavenCentral()
 }
 
-sourceCompatibility = 21
-targetCompatibility = 21
-
-configurations {
-    javadocCoverage
-}
-
 dependencyManagement {
     imports {
         mavenBom "org.nrg:parent:${project.version}"
@@ -79,8 +72,6 @@ dependencies {
     testImplementation "org.assertj:assertj-core"
     testImplementation "org.hamcrest:hamcrest-library"
     testImplementation "com.h2database:h2"
-
-    javadocCoverage "com.manoelcampos:javadoc-coverage"
 }
 
 jacoco {
@@ -99,14 +90,6 @@ jacocoTestReport {
 lombok {
     version = dependencyManagement.importedProperties["lombok.version"] as String
     sha256 = dependencyManagement.importedProperties["lombok.checksum"] as String
-}
-
-task javadocCoverageReport(type: Javadoc, dependsOn: javadoc) {
-    source = sourceSets.main.allJava
-    destinationDir = reporting.file("javadoc")
-    classpath = configurations.compileClasspath
-    options.docletpath = configurations.javadocCoverage.files.asType(List)
-    options.doclet = "com.manoelcampos.javadoc.coverage.CoverageDoclet"
 }
 
 // Pulls in the Jenkins BUILD_NUMBER environment variable if available.
@@ -165,6 +148,8 @@ Building artifacts with manifest attributes:
 
 
 java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
     withJavadocJar()
     withSourcesJar()
 }
